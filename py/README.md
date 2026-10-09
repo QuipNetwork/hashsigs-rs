@@ -13,8 +13,11 @@ recovery and rotation. Verification is pure hashing and needs no signer state.
 pip install hashsigs
 ```
 
-Wheels target CPython 3.9 and later through the stable ABI, so one wheel per
-platform serves every supported version.
+This installs 0.2.1 or later; the 0.0.x releases have no profile modules. The
+prebuilt wheel targets CPython 3.9 and later through the stable ABI and covers
+Linux x86_64 with glibc 2.34 or later; other platforms build from the sdist,
+which needs a Rust toolchain (on macOS arm64 the 0.2.1rc9 sdist build failed to
+link, and 0.2.1 ships the same build script).
 
 ## Quick start
 

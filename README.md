@@ -10,8 +10,12 @@ Core Rust hash-signature workspace with:
 - `solana/`: verify-only Solana program, plus an account-wrapper example at
   `solana/examples/shrincs-account/`
 - `ts/`: `@quip.network/hashsigs-wasm`, the npm wrapper for the wasm build
-- `py/`: the Python package scaffold (`hashsigs`). The binding API is under
-  construction
+- `py/`: the Python package (`hashsigs`), installed with `pip install
+  hashsigs` (0.2.1 or later; the 0.0.x releases have no profile modules).
+  Prebuilt wheels cover Linux x86_64 with glibc 2.34 or later only; other
+  platforms build from the sdist, which needs a Rust toolchain (on macOS
+  arm64 the 0.2.1rc9 sdist build failed to link, and 0.2.1 ships the same
+  build script). The binding API is still under construction
 
 This crate is the reference signer: it generates the golden vectors that
 anchor the Solidity verifier in
@@ -1010,7 +1014,7 @@ https://www.rust-lang.org/tools/install instead.
 │   └── wasm/      # verifier / signer wasm-bindgen surface
 ├── examples/      # bench_table.rs / bench_wots.rs timing probes (README table)
 ├── ts/            # @quip.network/hashsigs-wasm (loadShrincsWasm entry)
-├── py/            # Python package scaffold (hashsigs)
+├── py/            # Python package (hashsigs)
 ├── solana/        # Solana verify program
 │   └── examples/shrincs-account/  # account-wrapper example program
 └── tests/         # Test vectors and unit tests
