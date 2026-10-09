@@ -39,12 +39,15 @@ graph TD
 ```
 
 A 32-byte `publicKeyCommitment` binds both roots plus the profile identity.
-Only the commitment needs on-chain storage. Callers resupply the full
-164-byte public-key bundle on every verify, and the verifier recomputes and
-checks the commitment. Verification is pure keccak-256 (SHA-256 for scheme
-hashes in the sha2 profile) and grinds nothing. Signer state (nonces,
-used-leaf tracking, budgets) belongs to the integrating account, not the
-verifier.
+Only the commitment needs on-chain storage. On every verify against the
+commitment, the full 164-byte public-key bundle travels with the signature,
+either inside the signature envelope, stateful or stateless (so the stateful
+verifiers `shrincs.verify` and `ShrincsVerifier::verify` take only the 32-byte
+commitment) or as a separate argument where an interface asks for it, and the
+verifier recomputes the commitment from it and checks it. Verification is pure
+keccak-256 (SHA-256 for scheme hashes in the sha2 profile) and grinds nothing.
+Signer state (nonces, used-leaf tracking, budgets) belongs to the integrating
+account, not the verifier.
 
 ### Components
 
