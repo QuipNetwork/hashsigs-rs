@@ -18,6 +18,10 @@ Two schemes ship in one package:
 npm install @quip.network/hashsigs-wasm
 ```
 
+This installs 0.2.1 or later, which has the API below. Release candidates are
+published under the `rc` dist-tag. Versions before 0.2 (such as `0.1.0-rc1`)
+export `loadShrincsWasm`, not `loadHashSigs`.
+
 ## Profiles
 
 This one package carries every SHRINCS profile. Each has its own import path,
