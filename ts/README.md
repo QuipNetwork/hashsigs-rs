@@ -156,12 +156,15 @@ already-exhausted key: stateful signing then throws
 > depends on. Persist after every `sign`. Never sign again from an older
 > snapshot.
 
-> **Performance:** every `shrincs.*` operation re-validates the full secret
-> key. Each call recomputes the UXMSS root (up to `maxSignatures` hashes) and
-> the SPHINCS+C root. This is inherent to the stateless key-in / key-out API:
-> each call receives the secret bytes across the wasm boundary and re-checks
-> them. Per-call latency scales with `maxSignatures`. Choose `maxSignatures`
-> no larger than you need.
+> **Performance:** every `shrincs.*` operation that takes `keys` (`sign`,
+> `signAtLeaf`, `signStatefulRawAt`, `signStateless`, `reset` and
+> `computePublicKeyCommitment`) re-validates the full secret key. The verify
+> methods and `recoverPublicKeyCommitment` take no secret key and skip this.
+> Each call that takes `keys` recomputes the UXMSS root (work that grows with
+> `maxSignatures`) and the SPHINCS+C root. This is inherent to the stateless
+> key-in / key-out API: each call receives the secret bytes across the wasm
+> boundary and re-checks them. Per-call latency scales with `maxSignatures`.
+> Choose `maxSignatures` no larger than you need.
 
 When the stateful budget runs out, call `shrincs.signStateless` for unlimited
 recovery-path signing, or `shrincs.reset(keys, newSeed)` to start a fresh
