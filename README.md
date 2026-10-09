@@ -756,10 +756,23 @@ is exactly `sphincsPlusC.verify(sig, msg, keys.stateless.publicKey)`.
   new key object comes back.
 - once the stateful budget runs out, it throws an `Error` with
   `error.code === "ERR_STATEFUL_LEAVES_EXHAUSTED"`. Call `shrincs.signStateless`
-  for unlimited recovery-path signing past that point, or `shrincs.reset(keys,
-  newSeed)` to start a fresh stateful chain. `reset` requires a new 32-byte
-  seed (no library RNG, same rule as `keygen`), produces a new
-  `publicKeyCommitment`, and leaves `keys.stateless` untouched.
+  for recovery-path signing past that point, within the profile's stateless
+  budget (2^18 or 2^20 signatures; see the profile table), or
+  `shrincs.reset(keys, newSeed)` to start a fresh stateful chain. `reset`
+  requires a new 32-byte seed (no library RNG, same rule as `keygen`),
+  produces a new `publicKeyCommitment`, and leaves `keys.stateless`
+  untouched. If an account rotates keys with a stateful signature, as
+  `ShrincsWallet` does, rotate before this point; see the next paragraph.
+
+`reset` only changes the key you hold. Anything that pins the old commitment,
+such as an account contract, keeps checking signatures against it until you
+install the new one there, which is usually an authorized on-chain action of
+its own. Quip's `ShrincsWallet` (in `ethereum-sdk`), for example, installs a
+new stateful key with the same stateless root through `rotateKey`, which needs
+a stateful signature from the current key, so rotate before the stateful budget
+runs out. After that, `recoverWallet` accepts a stateless signature but
+requires an entirely fresh key bundle, so a key from `reset`, which keeps
+`keys.stateless`, does not qualify there.
 
 Footgun: signing from a copy of `keys` taken before an earlier `sign` call
 reuses a leaf, which breaks the one-time-signature security the scheme
