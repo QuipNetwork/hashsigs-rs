@@ -189,7 +189,7 @@ stateful chain. `reset` requires a new 32-byte seed, produces a new
 | `verifyStateless(signature, message, statelessPublicKey)` | Verify the recovery path (a SPHINCS+C verify). |
 | `reset(keys, newSeed)` | Regenerate the stateful chain in place from a new 32-byte seed. |
 | `computePublicKeyCommitment(keys)` | The 32-byte commitment the `keys` state implies. |
-| `recoverPublicKeyCommitment(signature)` | The commitment a `shrincs.sign()` signature implies, `ecrecover`-style. |
+| `recoverPublicKeyCommitment(signature)` | The commitment of the public key a `shrincs.sign()` signature carries. Unlike `ecrecover` it checks neither the signature nor a message, so treat it as a claim: compare it with a commitment you already trust and `verify` the signature against that. |
 
 Standalone: `shrincsImportSigningKey(secretKey)` and `shrincsKeysToSecretBytes(keys)`.
 

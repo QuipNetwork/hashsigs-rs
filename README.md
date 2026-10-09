@@ -783,7 +783,11 @@ stateful `sign` call, and never sign again from an older snapshot.
 Two more `shrincs` helpers work with commitments directly:
 `computePublicKeyCommitment(keys)` recomputes the 32-byte commitment `keys`
 currently implies, and `recoverPublicKeyCommitment(signature)` recovers the
-commitment a given `shrincs.sign()` signature implies, like `ecrecover`.
+commitment a given `shrincs.sign()` signature implies, like `ecrecover`. Unlike
+`ecrecover`, it only decodes the public key the signature carries and hashes
+it: it checks neither the signature nor a message. Treat the result as a
+claim: check that it equals a commitment you already trust, and verify the
+signature against that commitment with `shrincs.verify`.
 
 ### Persisting and importing a SHRINCS key
 
