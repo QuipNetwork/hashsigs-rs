@@ -127,8 +127,13 @@ that authority, not a one-shot ticket.
 The example targets the `128s` profile (`profile-128s-q18` on
 `hashsigs-rs`). A 256s stateless signature is ~30 KB, which exceeds the
 Solana transaction Maximum Transmission Unit (1,232 bytes) and would need
-delivery staged across several transactions. The 128s profile keeps
-signatures small enough to fit a single instruction.
+delivery staged across several transactions. The 128s profile makes
+signatures much smaller, but no signed action fits one transaction on a
+live cluster: a stateless signature is 5,704 B, and a stateful action's
+instruction data carries the 164-byte public key and a signature of at
+least 1,092 B, which together already exceed the MTU. The example has no
+staging path: its action instructions take the signature as instruction
+data.
 
 Build with:
 

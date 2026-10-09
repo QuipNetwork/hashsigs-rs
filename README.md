@@ -209,7 +209,8 @@ Notes:
   for reference: it stays in the crate only to keep v1 wallets verifiable.
   A 256s stateless signature (~30 KB) exceeds the 1,232-byte transaction MTU
   and also needs `ComputeBudgetInstruction::request_heap_frame`. Real
-  deployments stage the payload in an account or use a 128s profile.
+  deployments stage the payload in an account. A 128s profile does not
+  avoid that: its stateless signature is 5,704 B, still over the MTU.
 - **Stateless sign times** carry `~` because FORS-C signing grinds a counter
   (expected 2^14 tries at 256s, 2^24 at 128s). Each message is a fresh
   geometric draw, so times vary run to run. The table shows means over 3
