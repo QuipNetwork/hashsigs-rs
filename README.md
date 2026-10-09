@@ -382,6 +382,43 @@ use hashsigs_rs::profiles::p128s_q18::Shrincs as Shrincs128sQ18;
 profile module's own alias, such as `hashsigs_rs::profiles::p256s::Shrincs`, to
 pin one profile explicitly.
 
+### Signing and verifying in Rust
+
+Key generation, stateful signing and verification against the build's
+profile:
+
+```rust
+use hashsigs_rs::profiles::selected::{SelectedProfile, NUM_CHAINS, NUM_LAYERS};
+use hashsigs_rs::shrincs::{sign, ShrincsSigner, ShrincsVerifier, VerifierInterface};
+use hashsigs_rs::VerifyOutcome;
+
+// Use 32 bytes from a CSPRNG. The library has no RNG of its own.
+let seed = [0x42u8; 32];
+let (mut keys, public_key) =
+    ShrincsSigner::keygen::<SelectedProfile, NUM_CHAINS, NUM_LAYERS>(&seed, 16)
+        .expect("max_stateful_signatures must be 1..=4096");
+
+// Messages are 32 bytes: hash arbitrary data first and sign the digest.
+let message = [7u8; 32];
+
+// Stateful: consumes one leaf and advances `keys` in place.
+let signature = sign::<SelectedProfile, NUM_CHAINS>(&mut keys, &message)
+    .expect("stateful leaves exhausted, or a very rare WOTS-C grinding failure");
+// Write these 264 bytes to durable storage now, before you use the signature.
+let persisted: [u8; 264] = keys.to_bytes();
+
+// Verifiers pin only the 32-byte commitment; the signature carries the key.
+let commitment = &public_key.public_key_commitment;
+let verifier = ShrincsVerifier::new();
+assert_eq!(verifier.verify(commitment, &message, &signature), VerifyOutcome::Valid);
+assert_ne!(verifier.verify(commitment, &[8u8; 32], &signature), VerifyOutcome::Valid);
+```
+
+The same persistence rule as the WASM API applies: never sign again from a
+copy of `keys` taken before an earlier `sign` call (see
+[Persisting and importing a SHRINCS key](#persisting-and-importing-a-shrincs-key)
+and [SECURITY.md](SECURITY.md)).
+
 ### Packaging model
 
 Each ecosystem publishes exactly one artifact, and every profile ships inside
