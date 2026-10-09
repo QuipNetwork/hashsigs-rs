@@ -434,7 +434,7 @@ a second dependency:
 |---|---|---|
 | crates.io | `hashsigs-rs` | `use hashsigs_rs::profiles::p128s_q18::Shrincs;` |
 | PyPI | `hashsigs` | `from hashsigs.profiles import p128s_q18` |
-| npm | `@quip.network/hashsigs-wasm` | `import { shrincs } from "@quip.network/hashsigs-wasm/128s-q18"` |
+| npm | `@quip.network/hashsigs-wasm` | `import { loadHashSigs } from "@quip.network/hashsigs-wasm/128s-q18"` |
 
 `bin/packages.sh` is the single source of truth for that set, and
 `bin/tests/test-packages.sh` fails if a listed profile has no cargo feature to
@@ -944,9 +944,10 @@ cp /path/to/hashsigs-solidity/test/test_vectors/shrincs_account_wrapper_vectors_
   tests/test_vectors/shrincs_account_wrapper_vectors_256s_sha2.json
 ```
 
-Committed Rust-side cross-check fixtures exist for every profile —
+Committed Rust-side cross-check fixtures exist for four of the six profiles —
 `shrincs-256s-keccak`, `shrincs-256s-sha2`, `shrincs-128s-q18`, and
-`shrincs-128s-q20` — so `tests/solidity_account_vectors.rs` runs on all four.
+`shrincs-128s-q20` — so `tests/solidity_account_vectors.rs` runs on those
+four. The `128s-q18-sha2` and `128s-q20-sha2` profiles have no fixture yet.
 
 Then run the Rust-side cross-check:
 
@@ -1013,7 +1014,7 @@ https://www.rust-lang.org/tools/install instead.
 │   │   └── uxmss.rs     # stateful UXMSS half, crate-internal
 │   └── wasm/      # verifier / signer wasm-bindgen surface
 ├── examples/      # bench_table.rs / bench_wots.rs timing probes (README table)
-├── ts/            # @quip.network/hashsigs-wasm (loadShrincsWasm entry)
+├── ts/            # @quip.network/hashsigs-wasm (loadHashSigs entry per profile)
 ├── py/            # Python package (hashsigs)
 ├── solana/        # Solana verify program
 │   └── examples/shrincs-account/  # account-wrapper example program
