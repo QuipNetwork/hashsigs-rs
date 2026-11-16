@@ -166,10 +166,17 @@ already-exhausted key: stateful signing then throws
 > boundary and re-checks them. Per-call latency scales with `maxSignatures`.
 > Choose `maxSignatures` no larger than you need.
 
-When the stateful budget runs out, call `shrincs.signStateless` for unlimited
-recovery-path signing, or `shrincs.reset(keys, newSeed)` to start a fresh
-stateful chain. `reset` requires a new 32-byte seed, produces a new
-`publicKeyCommitment`, and leaves `keys.stateless` untouched.
+When the stateful budget runs out, call `shrincs.signStateless` for
+recovery-path signing, within the profile's stateless budget (2^18 or 2^20
+signatures; see the profile table in the repository README), or
+`shrincs.reset(keys, newSeed)` to start a fresh stateful chain. `reset`
+requires a new 32-byte seed, produces a new `publicKeyCommitment`, and leaves
+`keys.stateless` untouched. It only changes the key you hold: an account
+contract that pins the old commitment keeps checking signatures against it
+until you install the new one there. Quip's `ShrincsWallet` installs a new key
+through `rotateKey`, which needs a stateful signature from the current key, so
+rotate before the stateful budget runs out; its stateless `recoverWallet` path
+requires an entirely fresh key bundle, which a key from `reset` is not.
 
 ## API
 
