@@ -6,9 +6,11 @@ This document defines the first capacity-four stateful signer for Nano Gen5.
 It describes the complete intended signer. The checked-in app is now version
 0.2.2, protocol 2: derivation, full hybrid key creation, authenticated storage,
 reload, public queries, and verification are implemented. As of December 9,
-the common library implements leaf reservation with native fault tests, but
-the app does not yet call it and signing commands remain unimplemented.
-Capabilities are `0x00000003`, never the signing bit. Section 8 separates
+the common library implements leaf reservation with native fault tests. The
+separate [emulator signing lab](../signing-lab/README.md) connects reservation to
+the signing commands and advertises capabilities `0x00000007`, using the isolated
+SLIP-0021 namespace `quip.network/SHRINCS/SIGN-LAB/v1`. Ordinary app capabilities
+remain `0x00000003`; physical signing remains gated. Section 8 separates
 emulator evidence from pending hardware gates.
 The [verification baseline](../README.md) remains regression coverage.
 

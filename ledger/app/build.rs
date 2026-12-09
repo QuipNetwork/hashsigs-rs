@@ -6,6 +6,16 @@ fn run(command: &mut Command) {
 }
 
 fn main() {
+    if env::var_os("CARGO_FEATURE_EMULATOR_SIGNING").is_some()
+        || env::var_os("CARGO_FEATURE_SIGNING_FAULTS").is_some()
+    {
+        assert_eq!(
+            env::var("CARGO_PKG_NAME").unwrap(),
+            "hashsigs-ledger-signing-lab",
+            "emulator signing/faults require the separate signing-lab manifest"
+        );
+        assert!(env::var_os("CARGO_FEATURE_HARDWARE_TESTS").is_none());
+    }
     if env::var_os("CARGO_FEATURE_HARDWARE_TESTS").is_some() {
         assert_eq!(
             env::var("CARGO_PKG_NAME").unwrap(),

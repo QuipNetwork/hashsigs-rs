@@ -60,6 +60,11 @@ WORKDIR /repo/ledger/keygen-bench
 RUN cargo ledger build apex_p -- --locked
 WORKDIR /repo/ledger
 # Ragger discovers ledger_app.toml from this container-local Git root.
+COPY ledger/signing-lab/ signing-lab/
+WORKDIR /repo/ledger/signing-lab
+RUN cargo ledger build apex_p -- --locked && cp target/apex_p/release/hashsigs-ledger-signing-lab ../artifacts/signing-lab.elf
+RUN cargo ledger build apex_p -- --locked --features signing-faults && cp target/apex_p/release/hashsigs-ledger-signing-lab ../artifacts/signing-faults.elf
+WORKDIR /repo/ledger
 RUN git init --quiet /repo/ledger
 ENTRYPOINT []
 CMD ["python", "-m", "pytest", "--device", "apex_p", "--backend", "speculos", "-v"]

@@ -13,6 +13,9 @@ sdk-heap = ["ledger_device_sdk/heap"]
 memory-metrics = ["dep:embedded-alloc", "dep:critical-section"]
 # Build-script guard restricts this feature to the separate hw-check manifest.
 hardware-tests = ["memory-metrics"]
+# Guarded by build.rs: only the separate signing-lab manifest may enable these.
+emulator-signing = []
+signing-faults = ["emulator-signing"]
 
 [dependencies]
 hashsigs-rs = { path = "../..", default-features = false, features = ["alloc", "profile-256s-sha2", "heap-buffers"] }

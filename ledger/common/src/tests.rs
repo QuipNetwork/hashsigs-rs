@@ -661,3 +661,42 @@ fn core_allocation_rejects_invalid_counters_without_mutation() {
         assert_eq!(keys.to_bytes().as_slice(), bytes);
     }
 }
+
+#[test]
+fn cooperative_signing_preserves_bytes_and_does_not_advance_counter() {
+    use hashsigs_rs::shrincs::encode_stateful_envelope;
+    let keys = Keys::from_bytes::<SelectedProfile>(&fixture()[136..400]).unwrap();
+    let identity = validate(fixture(), &HostCrypto, &APP_KEY).unwrap();
+    let public = PublicKey::from_bytes(&identity.public[..]).unwrap();
+    for leaf in 1..=CAPACITY {
+        let digest = [leaf as u8; 32];
+        let plain = ShrincsSigner::sign_stateful_adapter_at_leaf::<SelectedProfile, NUM_CHAINS>(
+            &keys, &public, leaf, digest,
+        )
+        .unwrap();
+        let mut callbacks = 0;
+        let cooperative = ShrincsSigner::sign_stateful_adapter_at_leaf_with_progress::<
+            SelectedProfile,
+            NUM_CHAINS,
+        >(&keys, &public, leaf, digest, || callbacks += 1)
+        .unwrap();
+        assert!(callbacks >= CAPACITY + 1);
+        assert_eq!(
+            encode_stateful_envelope(&public, &plain),
+            encode_stateful_envelope(&public, &cooperative)
+        );
+        assert_eq!(keys.stateful().next_leaf_index(), 1);
+    }
+    let mut callbacks = 0;
+    assert!(
+        ShrincsSigner::sign_stateful_adapter_at_leaf_with_progress::<SelectedProfile, NUM_CHAINS>(
+            &keys,
+            &public,
+            0,
+            [0; 32],
+            || callbacks += 1
+        )
+        .is_none()
+    );
+    assert_eq!(callbacks, 0);
+}

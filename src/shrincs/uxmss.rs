@@ -619,6 +619,15 @@ pub(crate) fn sign_stateful_raw_at_leaf<P: Profile, const NUM_CHAINS: usize>(
     leaf_index: u32,
     message: &[u8],
 ) -> Option<Signature> {
+    sign_stateful_raw_at_leaf_with_progress::<P, NUM_CHAINS>(key, leaf_index, message, &mut || {})
+}
+
+pub(crate) fn sign_stateful_raw_at_leaf_with_progress<P: Profile, const NUM_CHAINS: usize>(
+    key: &Key,
+    leaf_index: u32,
+    message: &[u8],
+    progress: &mut impl FnMut(),
+) -> Option<Signature> {
     // This deterministic entry point is useful for tests and vector generation.
     // Production signing should use `sign_stateful_raw`, which advances the
     // monotonic `next_stateful_leaf_index` and avoids accidental leaf reuse.
@@ -634,12 +643,14 @@ pub(crate) fn sign_stateful_raw_at_leaf<P: Profile, const NUM_CHAINS: usize>(
         key.public_key().pk_seed.as_bytes(),
         leaf_index,
         message,
+        progress,
     )?;
     signature.auth_path = stateful_auth_path::<P, NUM_CHAINS>(
         key.secret().as_sk_seed().as_bytes(),
         key.public_key().pk_seed.as_bytes(),
         leaf_index,
         key.public_key().max_signatures,
+        progress,
     );
     Some(signature)
 }
@@ -684,6 +695,7 @@ fn sign_stateful_wots_c<P: Profile>(
     pk_seed: &[u8; HASH_LEN],
     leaf_index: u32,
     message: &[u8],
+    progress: &mut impl FnMut(),
 ) -> Option<Signature> {
     // WOTS-C replaces checksum chains with a grinding condition. We keep trying
     // counters until the base-16 message digits sum to the verifier's target.
@@ -698,10 +710,15 @@ fn sign_stateful_wots_c<P: Profile>(
         message,
     ]);
 
+    // Preserve the generic grinder's Fn interface while servicing device events.
+    let progress = core::cell::RefCell::new(progress);
     let result = crate::wots_c::grind_digit_sum(
         WOTS_C_MAX_GRIND_COUNTER,
         P::WOTS_TARGET_SUM,
         |counter| {
+            if counter % 64 == 0 {
+                (progress.borrow_mut())();
+            }
             let digest = hash_packed::<P::Suite>(&[
                 b"uxmss-wots-digits",
                 pk_seed,
@@ -747,6 +764,7 @@ fn sign_stateful_wots_c<P: Profile>(
         },
     )?;
     let (counter, chains) = result;
+    (progress.borrow_mut())();
     Some(Signature {
         randomizer,
         counter,
@@ -826,17 +844,19 @@ fn stateful_auth_path<P: Profile, const NUM_CHAINS: usize>(
     pk_seed: &[u8; HASH_LEN],
     leaf_index: u32,
     max_signatures: u32,
+    progress: &mut impl FnMut(),
 ) -> Vec<[u8; HASH_LEN]> {
     // The first auth node is the right subtree (or empty tail) beside the signed
     // leaf. Earlier leaves are then supplied from right to left to match the
     // verifier's unbalanced path reconstruction.
     let mut path = Vec::with_capacity(leaf_index as usize);
     if leaf_index < max_signatures {
-        path.push(stateful_subtree_root::<P, NUM_CHAINS>(
+        path.push(stateful_subtree_root_with_progress::<P, NUM_CHAINS>(
             sk_seed,
             pk_seed,
             leaf_index + 1,
             max_signatures,
+            progress,
         ));
     } else {
         path.push(stateful_empty_tail::<P>(pk_seed, leaf_index));
@@ -847,6 +867,7 @@ fn stateful_auth_path<P: Profile, const NUM_CHAINS: usize>(
             pk_seed,
             previous_leaf,
         ));
+        progress();
     }
     path
 }

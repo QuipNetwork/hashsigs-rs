@@ -11,6 +11,21 @@ fn main() {
     // Public emulator oracle. Input is a PUBLIC test keygen seed, never a
     // hardware-wallet secret; output contains only the canonical public key.
     let args: Vec<String> = std::env::args().collect();
+    if args.len() == 5 && args[1] == "--verify" {
+        let commitment = hex::decode(&args[2]).expect("commitment hex");
+        let digest: [u8; 32] = hex::decode(&args[3])
+            .expect("digest hex")
+            .try_into()
+            .expect("32-byte digest");
+        let envelope = std::fs::read(&args[4]).expect("signature file");
+        if ShrincsVerifier::new().verify(&commitment, &digest, &envelope) != VerifyOutcome::Valid {
+            std::process::exit(1);
+        }
+        let (_, signature) =
+            decode_stateful_envelope::<SelectedProfile>(&envelope).expect("canonical output");
+        println!("{}", signature.auth_path.len());
+        return;
+    }
     if args.len() == 3 && args[1] == "--keygen-public" {
         let seed = hex::decode(&args[2]).expect("public emulator seed hex");
         assert_eq!(seed.len(), 32);

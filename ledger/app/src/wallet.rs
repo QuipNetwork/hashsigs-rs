@@ -80,6 +80,10 @@ impl Storage for DeviceStorage {
 }
 
 pub struct DeviceWallet {
+    #[cfg(feature = "emulator-signing")]
+    pub signing: crate::signing::SigningSession,
+    #[cfg(feature = "signing-faults")]
+    pub stop_after_reservation: bool,
     #[cfg(feature = "hardware-tests")]
     pub measurement_token: Option<Zeroizing<[u8; 16]>>,
     app_key: Zeroizing<[u8; 32]>,
@@ -100,6 +104,10 @@ impl DeviceWallet {
             Wallet::locked()
         };
         Self {
+            #[cfg(feature = "emulator-signing")]
+            signing: crate::signing::SigningSession::new(),
+            #[cfg(feature = "signing-faults")]
+            stop_after_reservation: false,
             #[cfg(feature = "hardware-tests")]
             measurement_token: None,
             app_key,
@@ -246,5 +254,78 @@ impl DeviceWallet {
         prefix[34..36].copy_from_slice(&(offset as u16).to_be_bytes());
         prefix[36] = length as u8;
         Ok((prefix, &id.public[offset..offset + length]))
+    }
+
+    /// Only the experimental signer calls this, after review of a frozen request.
+    #[cfg(feature = "emulator-signing")]
+    #[inline(never)]
+    pub fn sign<const N: usize>(
+        &mut self,
+        request: &crate::signing::Request,
+        comm: &mut Comm<N>,
+        spinner: &mut NbglSpinner,
+    ) -> Result<(u32, alloc::vec::Vec<u8>), AppSW> {
+        use hashsigs_rs::{VerifierInterface, VerifyOutcome};
+        crate::signing::SigningSession::check_key(&self.wallet, &request.commitment)?;
+        spinner.show("Reserving signing leaf");
+        let allocation = self
+            .wallet
+            .reserve_leaf(&mut DeviceStorage, &DeviceCrypto, &self.app_key)
+            .map_err(|error| match error {
+                Error::Storage => AppSW::StorageFailure,
+                _ => AppSW::Locked,
+            })?;
+        #[cfg(feature = "signing-faults")]
+        if core::mem::take(&mut self.stop_after_reservation) {
+            // Disposable emulator-only fault build: no signature is computed.
+            // The harness terminates the process with saved NVM at this screen.
+            spinner.show("Reserved test stop");
+            loop {
+                crate::review::busy_event(comm);
+            }
+        }
+        spinner.show("Signing SHRINCS digest");
+        let leaf = allocation.leaf();
+        let envelope = Self::compute_signature(allocation, request, comm)?;
+        spinner.show("Checking signature");
+        if envelope.len() != 2752 + 32 * leaf as usize
+            || hashsigs_rs::shrincs::ShrincsVerifier::new().verify(
+                &request.commitment,
+                &request.digest,
+                &envelope,
+            ) != VerifyOutcome::Valid
+        {
+            return Err(AppSW::InternalError);
+        }
+        Ok((leaf, envelope))
+    }
+
+    #[cfg(feature = "emulator-signing")]
+    #[inline(never)]
+    fn compute_signature<const N: usize>(
+        allocation: common::ReservedLeaf,
+        request: &crate::signing::Request,
+        comm: &mut Comm<N>,
+    ) -> Result<alloc::vec::Vec<u8>, AppSW> {
+        use hashsigs_rs::shrincs::{encode_stateful_envelope, PublicKey};
+        let (keys, leaf) = allocation.into_signing_material();
+        let public = PublicKey {
+            stateful_public_key: keys.stateful().public_key().to_bytes().to_vec(),
+            public_key_commitment: keys.public_key_commitment().as_bytes().to_vec(),
+            pk_seed: keys.stateless().public_key.pk_seed.as_bytes().to_vec(),
+            hypertree_root: keys.stateless().public_key.root.as_bytes().to_vec(),
+        };
+        if public.public_key_commitment.as_slice() != request.commitment {
+            return Err(AppSW::InternalError);
+        }
+        let signature = ShrincsSigner::sign_stateful_adapter_at_leaf_with_progress::<
+            SelectedProfile,
+            NUM_CHAINS,
+        >(&keys, &public, leaf, request.digest, || {
+            crate::review::busy_event(comm)
+        })
+        .ok_or(AppSW::InternalError)?;
+        // Drop keys, public bundle and chain buffers before self-verification.
+        Ok(encode_stateful_envelope(&public, &signature))
     }
 }

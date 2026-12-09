@@ -13,6 +13,8 @@ mod hardware;
 mod metrics;
 mod review;
 mod session;
+#[cfg(feature = "emulator-signing")]
+mod signing;
 mod wallet;
 
 use alloc::format;
@@ -25,9 +27,9 @@ use ledger_device_sdk::nbgl::{NbglGlyph, NbglHomeAndSettings, NbglSpinner};
 ledger_device_sdk::set_panic!(ledger_device_sdk::exiting_panic);
 ledger_device_sdk::define_comm!(COMM);
 
-#[cfg(not(feature = "hardware-tests"))]
+#[cfg(not(any(feature = "hardware-tests", feature = "emulator-signing")))]
 const ICON: NbglGlyph = NbglGlyph::from_include(include_gif!("glyphs/crab_48x48.png", NBGL));
-#[cfg(feature = "hardware-tests")]
+#[cfg(any(feature = "hardware-tests", feature = "emulator-signing"))]
 const ICON: NbglGlyph = NbglGlyph::from_include(include_gif!("../app/glyphs/crab_48x48.png", NBGL));
 
 #[repr(u16)]
@@ -44,6 +46,8 @@ enum AppSW {
     WrongP1P2 = 0x6A86,
     UnsupportedInstruction = 0x6D00,
     InternalError = 0x6F00,
+    #[cfg(feature = "emulator-signing")]
+    Exhausted = 0x6A84,
 }
 
 impl From<AppSW> for Reply {
@@ -59,6 +63,14 @@ impl From<io::CommError> for AppSW {
 }
 
 enum Instruction {
+    #[cfg(feature = "emulator-signing")]
+    SignBegin,
+    #[cfg(feature = "emulator-signing")]
+    SignFinalize,
+    #[cfg(feature = "emulator-signing")]
+    ReadSignature,
+    #[cfg(feature = "signing-faults")]
+    StopAfterReservation,
     #[cfg(feature = "hardware-tests")]
     Hardware(hardware::Instruction),
     #[cfg(feature = "memory-metrics")]
@@ -86,6 +98,16 @@ impl TryFrom<ApduHeader> for Instruction {
 
     fn try_from(header: ApduHeader) -> Result<Self, Self::Error> {
         match (header.ins, header.p1, header.p2) {
+            #[cfg(feature = "emulator-signing")]
+            (0x40, 0, 0) => Ok(Self::SignBegin),
+            #[cfg(feature = "emulator-signing")]
+            (0x42, 0, 0) => Ok(Self::SignFinalize),
+            #[cfg(feature = "emulator-signing")]
+            (0x43, 0, 0) => Ok(Self::ReadSignature),
+            #[cfg(feature = "emulator-signing")]
+            (0x40 | 0x42 | 0x43, _, _) => Err(AppSW::WrongP1P2),
+            #[cfg(feature = "signing-faults")]
+            (0xf6, 0, 0) => Ok(Self::StopAfterReservation),
             #[cfg(feature = "hardware-tests")]
             (0xf1..=0xf5, _, _) => hardware::Instruction::try_from(header).map(Self::Hardware),
             #[cfg(feature = "memory-metrics")]
@@ -126,6 +148,8 @@ extern "C" fn sample_main(_arg0: u32) {
     let mut home = NbglHomeAndSettings::new().glyph(&ICON).infos(
         if cfg!(feature = "hardware-tests") {
             "SHRINCS HW Check"
+        } else if cfg!(feature = "emulator-signing") {
+            "SHRINCS Sign Lab"
         } else {
             "SHRINCS Lab"
         },
@@ -153,6 +177,8 @@ extern "C" fn sample_main(_arg0: u32) {
         );
         #[cfg(feature = "hardware-tests")]
         let reviewed = reviewed || matches!(instruction, Instruction::Hardware(_));
+        #[cfg(feature = "emulator-signing")]
+        let reviewed = reviewed || matches!(instruction, Instruction::SignFinalize);
         // A measured-creation approval authorizes only the immediate matching
         // execute command; any other decoded command cancels that token.
         #[cfg(feature = "hardware-tests")]
@@ -189,7 +215,79 @@ fn handle_command<'a>(
     wallet: &mut wallet::DeviceWallet,
     spinner: &mut NbglSpinner,
 ) -> Result<io::CommandResponse<'a>, AppSW> {
+    #[cfg(feature = "emulator-signing")]
+    if wallet.signing.is_active()
+        && matches!(
+            instruction,
+            Instruction::CreateKey | Instruction::BeginVerify | Instruction::Sha256 { .. }
+        )
+    {
+        return Err(AppSW::BadState);
+    }
     match instruction {
+        #[cfg(feature = "emulator-signing")]
+        Instruction::SignBegin => {
+            if verification.is_active() {
+                return Err(AppSW::BadState);
+            }
+            let token =
+                wallet
+                    .signing
+                    .begin(command.get_data(), &wallet.wallet, &wallet.boot_nonce)?;
+            let mut response = command.into_response();
+            response.append(&token)?;
+            Ok(response)
+        }
+        #[cfg(feature = "emulator-signing")]
+        Instruction::SignFinalize => {
+            if let Some(metadata) = wallet.signing.metadata(command.get_data())? {
+                let mut response = command.into_response();
+                response.append(&metadata)?;
+                return Ok(response);
+            }
+            // Consume pending request before review: every failure clears it.
+            let request = wallet.signing.take_pending(command.get_data())?;
+            let leaf = signing::SigningSession::check_key(&wallet.wallet, &request.commitment)?;
+            let detail = format!(
+                "shrincs-256s-sha2\nKey {}\nOpaque digest, 32 bytes\n{}\nLeaf {} / 4",
+                hex::encode(request.commitment),
+                hex::encode(request.digest),
+                leaf
+            );
+            let comm = command.into_comm();
+            if !review::show(comm, "Sign SHRINCS digest?", &detail, "Sign", "Reject") {
+                return Err(AppSW::Denied);
+            }
+            let (leaf, envelope) = wallet.sign(&request, comm, spinner)?;
+            let token = request.token;
+            wallet.signing.complete(request, leaf, envelope);
+            let metadata = wallet
+                .signing
+                .metadata(&token)?
+                .ok_or(AppSW::InternalError)?;
+            let mut response = comm.begin_response();
+            response.append(&metadata)?;
+            Ok(response)
+        }
+        #[cfg(feature = "emulator-signing")]
+        Instruction::ReadSignature => {
+            let (prefix, chunk) = wallet.signing.read(command.get_data())?;
+            let mut response = command.into_response();
+            response.append(&prefix)?;
+            response.append(chunk)?;
+            Ok(response)
+        }
+        #[cfg(feature = "signing-faults")]
+        Instruction::StopAfterReservation => {
+            if !command.get_data().is_empty() {
+                return Err(AppSW::BadData);
+            }
+            if verification.is_active() || wallet.signing.is_active() {
+                return Err(AppSW::BadState);
+            }
+            wallet.stop_after_reservation = true;
+            Ok(command.into_response())
+        }
         #[cfg(feature = "hardware-tests")]
         Instruction::Hardware(instruction) => {
             hardware::handle(command, instruction, verification, wallet, spinner)
@@ -242,7 +340,12 @@ fn handle_command<'a>(
             }
             let mut response = command.into_response();
             response.append(&[2, 0, 1])?;
-            response.append(&3u32.to_be_bytes())?; // Verify and key management; no signing.
+            let capabilities: u32 = if cfg!(feature = "emulator-signing") {
+                7
+            } else {
+                3
+            };
+            response.append(&capabilities.to_be_bytes())?;
             response.append(&hashsigs_rs::shrincs::PROFILE_ID)?;
             response.append(&wallet.boot_nonce)?;
             response.append(&common::CAPACITY.to_be_bytes())?;
@@ -262,7 +365,11 @@ fn handle_command<'a>(
                 return Err(AppSW::BadData);
             }
             let mut response = command.into_response();
-            response.append(&wallet.wallet.state_bytes(verification.is_active()))?;
+            #[allow(unused_mut)]
+            let mut state = wallet.wallet.state_bytes(verification.is_active());
+            #[cfg(feature = "emulator-signing")]
+            wallet.signing.write_state(&mut state);
+            response.append(&state)?;
             Ok(response)
         }
         Instruction::GetPublicKey => {
@@ -316,6 +423,12 @@ fn handle_command<'a>(
         }
         Instruction::Cancel => {
             verification.cancel(command.get_data())?;
+            #[cfg(feature = "emulator-signing")]
+            wallet.signing.cancel();
+            #[cfg(feature = "signing-faults")]
+            {
+                wallet.stop_after_reservation = false;
+            }
             Ok(command.into_response())
         }
         Instruction::Sha256 { confirm } => {

@@ -19,6 +19,7 @@ help:
 	@echo 'make -C ledger build          Build the app and export ELF and public test vectors'
 	@echo 'make -C ledger check          Check app and host Rust formatting'
 	@echo 'make -C ledger test           Run the Gen5 Speculos suite'
+	@echo 'make -C ledger test-signing   Run the isolated emulator signing and restart suite'
 	@echo 'make -C ledger measure        Build a separate metrics ELF and measure keygen in Speculos'
 	@echo 'make -C ledger test-nvm-diag   Build and test the separate PUBLIC-fixture storage diagnostic app'
 	@echo 'make -C ledger test-hw-check   Build and test the separate resource/permission app'
@@ -46,6 +47,7 @@ check: build
 	$(RUN) $(IMAGE) cargo fmt --manifest-path hw-check/Cargo.toml --check
 	$(RUN) $(IMAGE) cargo fmt --manifest-path launch-check/Cargo.toml --check
 	$(RUN) $(IMAGE) cargo fmt --manifest-path keygen-bench/Cargo.toml --check
+	$(RUN) $(IMAGE) cargo fmt --manifest-path signing-lab/Cargo.toml --check
 	$(DOCKER) run --rm --network none $(IMAGE) cargo test --locked --release --manifest-path common/Cargo.toml
 	$(RUN) $(IMAGE) python -B -m pytest hardware --confcutdir=hardware -q
 
@@ -59,6 +61,13 @@ build-nvm-diag: build
 
 test-nvm-diag: build-nvm-diag
 	$(RUN) $(IMAGE) python -B -m pytest nvm-diag/tests --confcutdir=nvm-diag -v $(PYTEST_ARGS)
+
+.PHONY: test-signing
+# Experimental emulator only: no USB passthrough or install target.
+test-signing: build
+	mkdir -p $(LEDGER_DIR)/artifacts/signing-lab
+	$(RUN) --mount "type=bind,src=$(LEDGER_DIR)/artifacts/signing-lab,dst=/out" \
+		--env SIGNING_OUTPUT=/out $(IMAGE) sh -c 'cp artifacts/signing-lab.elf artifacts/signing-faults.elf /out/ && python -B -m pytest signing-lab/tests --confcutdir=signing-lab -v --timeout=180 $(PYTEST_ARGS)'
 
 build-hw-check: build
 	mkdir -p $(LEDGER_DIR)/artifacts/hw-check

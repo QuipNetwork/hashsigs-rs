@@ -59,6 +59,51 @@ class AppClient:
         return self.backend.exchange_async(cla=self.cla, ins=0x30,
                                            data=profile_id + (4).to_bytes(4, "big"))
 
+    def sign_begin(self, commitment, digest):
+        if len(commitment) != 32 or len(digest) != 32:
+            raise ValueError("Signing needs a 32-byte commitment and digest")
+        info = self.info()
+        if info["protocol"] != 2 or info["capabilities"] & 4 == 0:
+            raise ValueError("Persistent signing is not enabled")
+        data = info["profile_id"] + commitment + bytes([0, 0, 0, 32]) + digest
+        token = self.backend.exchange(cla=self.cla, ins=0x40, data=data).data
+        if len(token) != 20 or token[:16] != info["boot_nonce"] or token[16:] == bytes(4):
+            raise ValueError("Invalid signing token")
+        return token
+
+    def sign_finalize(self, token):
+        if len(token) != 20:
+            raise ValueError("Signing token must be 20 bytes")
+        return self.backend.exchange_async(cla=self.cla, ins=0x42, data=token)
+
+    @staticmethod
+    def sign_metadata(token, data):
+        if len(data) != 26 or data[:20] != token:
+            raise ValueError("Invalid signing metadata")
+        leaf = int.from_bytes(data[20:24], "big")
+        total = int.from_bytes(data[24:26], "big")
+        if not 1 <= leaf <= 4 or total != 2752 + 32 * leaf:
+            raise ValueError("Invalid signature leaf or size")
+        return leaf, total
+
+    def sign_finalize_again(self, token):
+        data = self.backend.exchange(cla=self.cla, ins=0x42, data=token).data
+        return self.sign_metadata(token, data)
+
+    def signature_chunk(self, token, leaf, total, offset, length):
+        if len(token) != 20 or not 1 <= leaf <= 4 or total != 2752 + 32 * leaf or not 1 <= length <= 200 or not 0 <= offset < total or offset + length > total:
+            raise ValueError("Invalid signature range")
+        prefix = token + leaf.to_bytes(4, "big") + total.to_bytes(2, "big") + offset.to_bytes(2, "big") + bytes([length])
+        data = self.backend.exchange(cla=self.cla, ins=0x43,
+                                     data=token + offset.to_bytes(2, "big") + bytes([length])).data
+        if len(data) != len(prefix) + length or data[:len(prefix)] != prefix:
+            raise ValueError("Invalid signature chunk response")
+        return data[len(prefix):]
+
+    def signature(self, token, leaf, total):
+        return b"".join(self.signature_chunk(token, leaf, total, offset, min(200, total-offset))
+                        for offset in range(0, total, 200))
+
     def public_chunk(self, commitment, offset, length):
         if len(commitment) != 32 or not 1 <= length <= 200 or not 0 <= offset < 480 or offset + length > 480:
             raise ValueError("Invalid public key range")
