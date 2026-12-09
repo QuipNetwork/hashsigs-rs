@@ -130,6 +130,24 @@ impl Keys {
         &self.stateful
     }
 
+    /// Allocate the next stateful leaf without computing a signature.
+    ///
+    /// This advances RAM only. A persistent signer must commit the updated
+    /// key before using the returned leaf with the explicit at-leaf adapter.
+    /// Failed/abandoned signing must not reclaim the allocation. Do not call
+    /// the ordinary counter-advancing signer for this reserved leaf.
+    pub fn reserve_next_stateful_leaf(&mut self) -> Option<u32> {
+        let leaf = self.stateful.next_leaf_index();
+        let capacity = self.stateful.public_key().max_signatures;
+        if capacity == 0 || capacity > MAX_STATEFUL_SIGNATURES_LIMIT || leaf == 0 || leaf > capacity
+        {
+            return None;
+        }
+        leaf.checked_add(1)?;
+        self.stateful.advance_next_leaf_index();
+        Some(leaf)
+    }
+
     /// Mutable access to the stateful half for the in-crate sign/advance path.
     pub(crate) fn stateful_mut(&mut self) -> &mut uxmss::Key {
         &mut self.stateful

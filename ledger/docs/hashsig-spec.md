@@ -5,9 +5,11 @@ Specification revision 1, 2026-10-12. Target protocol: **2**.
 This document defines the first capacity-four stateful signer for Nano Gen5.
 It describes the complete intended signer. The checked-in app is now version
 0.2.2, protocol 2: derivation, full hybrid key creation, authenticated storage,
-reload, public queries, and verification are implemented. Signing commands and
-leaf reservation remain unimplemented. Capabilities are `0x00000003`, never the
-signing bit. Section 8 separates emulator evidence from pending hardware gates.
+reload, public queries, and verification are implemented. As of December 9,
+the common library implements leaf reservation with native fault tests, but
+the app does not yet call it and signing commands remain unimplemented.
+Capabilities are `0x00000003`, never the signing bit. Section 8 separates
+emulator evidence from pending hardware gates.
 The [verification baseline](../README.md) remains regression coverage.
 
 The decisions below are fixed for this experiment. Any incompatible derivation,
@@ -286,9 +288,11 @@ An NVM exception, failed readback, or uncertain write result locks the running
 app, erases its transient signing material, and releases no signature. Never
 attempt an automatic repair write. A failed core sign, allocation, encoding,
 verification, or transport operation after successful reservation burns `i`.
-Do not decrement, reclaim, or auto-advance a stale in-memory counter. Construct
-the candidate core key using its public constructors with the updated next
-leaf; the cryptographic call is always the explicit at-leaf adapter.
+Do not decrement, reclaim, or auto-advance a stale in-memory counter. The common
+library uses the checked `Keys::reserve_next_stateful_leaf` API to construct
+the candidate key with an advanced counter. That API changes RAM only; the
+common layer must authenticate and commit it before returning `ReservedLeaf`.
+The cryptographic call is always the explicit at-leaf adapter.
 
 Before marking output ready, require its canonical size and verify it with
 `ShrincsVerifier::verify(C, D, envelope)`. A failed self-check releases no bytes

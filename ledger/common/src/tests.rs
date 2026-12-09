@@ -370,3 +370,294 @@ fn silent_partial_writes_are_caught_by_readback() {
         assert_eq!(load(&memory).state(), State::Locked);
     }
 }
+
+fn reserve(wallet: &mut Wallet, memory: &mut Memory) -> Result<ReservedLeaf, Error> {
+    wallet.reserve_leaf(memory, &HostCrypto, &APP_KEY)
+}
+
+#[test]
+fn reservations_survive_reload_and_exhaust_without_signing() {
+    let mut memory = Memory::committed();
+    let mut wallet = load(&memory);
+    let public = wallet.identity().unwrap().public.clone();
+    for leaf in 1..=CAPACITY {
+        let allocation = reserve(&mut wallet, &mut memory).unwrap();
+        assert_eq!(allocation.leaf(), leaf);
+        assert_eq!(memory.blocks, [[0xa5; 512], advanced_fixture(leaf + 1)]);
+        assert_eq!(memory.writes, 3 * leaf as usize);
+        // Simulate losing the request/signing material without producing output.
+        drop(allocation);
+        wallet = load(&memory);
+        let id = wallet.identity().unwrap();
+        assert_eq!(id.next_leaf, leaf + 1);
+        assert_eq!(id.sequence, u64::from(leaf + 1));
+        assert_eq!(id.public, public);
+    }
+    assert_eq!(wallet.state(), State::Exhausted);
+    let before = memory.clone();
+    assert!(matches!(
+        reserve(&mut wallet, &mut memory),
+        Err(Error::BadState)
+    ));
+    assert_eq!(memory.blocks, before.blocks);
+    assert_eq!(memory.writes, before.writes);
+    assert_eq!(wallet.state(), State::Exhausted);
+}
+
+#[test]
+fn reserved_leaf_material_signs_at_allocated_not_advanced_index() {
+    use hashsigs_rs::shrincs::{
+        decode_stateful_envelope, encode_stateful_envelope, ShrincsVerifier,
+    };
+    use hashsigs_rs::{VerifierInterface, VerifyOutcome};
+
+    let mut memory = Memory::committed();
+    let mut wallet = load(&memory);
+    for leaf in 1..=CAPACITY {
+        let allocation = reserve(&mut wallet, &mut memory).unwrap();
+        let (keys, reserved) = allocation.into_signing_material();
+        assert_eq!(reserved, leaf);
+        assert_eq!(keys.stateful().next_leaf_index(), leaf + 1);
+        let id = wallet.identity().unwrap();
+        let public = PublicKey::from_bytes(&id.public[..]).unwrap();
+        let digest = [leaf as u8; 32];
+        let signature =
+            ShrincsSigner::sign_stateful_adapter_at_leaf::<SelectedProfile, NUM_CHAINS>(
+                &keys, &public, reserved, digest,
+            )
+            .unwrap();
+        let envelope = encode_stateful_envelope(&public, &signature);
+        assert_eq!(envelope.len(), 2752 + 32 * leaf as usize);
+        assert_eq!(
+            decode_stateful_envelope::<SelectedProfile>(&envelope)
+                .unwrap()
+                .1
+                .auth_path
+                .len(),
+            leaf as usize
+        );
+        assert_eq!(
+            ShrincsVerifier::new().verify(&id.commitment, &digest, &envelope),
+            VerifyOutcome::Valid
+        );
+        assert_eq!(
+            ShrincsVerifier::new().verify(&id.commitment, &[99; 32], &envelope),
+            VerifyOutcome::Invalid
+        );
+        assert_eq!(load(&memory).identity().unwrap().next_leaf, leaf + 1);
+    }
+}
+
+#[test]
+fn reservation_at_each_checkpoint_never_returns_uncommitted_material() {
+    for source in 1..=CAPACITY {
+        for cut in 0..=9 {
+            let mut memory = Memory {
+                blocks: [[0xa5; 512], advanced_fixture(source)],
+                ..Memory::empty()
+            };
+            let mut wallet = load(&memory);
+            let result =
+                wallet.reserve_leaf_with_checkpoint(&mut memory, &HostCrypto, &APP_KEY, |stage| {
+                    if stage == cut {
+                        Err(Error::Storage)
+                    } else {
+                        Ok(())
+                    }
+                });
+            if cut == 0 {
+                assert_eq!(result.unwrap().leaf(), source);
+            } else {
+                assert!(matches!(result, Err(Error::Storage)));
+                assert_eq!(wallet.state(), State::Locked);
+                assert!(wallet.identity().is_none());
+                let writes = memory.writes;
+                assert!(reserve(&mut wallet, &mut memory).is_err());
+                assert_eq!(memory.writes, writes);
+            }
+            let reloaded = load(&memory);
+            match cut {
+                1 => assert_eq!(reloaded.identity().unwrap().next_leaf, source),
+                0 | 8 | 9 => assert_eq!(reloaded.identity().unwrap().next_leaf, source + 1),
+                _ => assert_eq!(reloaded.state(), State::Locked),
+            }
+        }
+    }
+}
+
+#[test]
+fn reservation_all_write_prefixes_fail_closed_or_commit_exactly() {
+    // 4 source leaves * 3 writes * 513 prefix lengths * 2 return statuses.
+    // Silent short writes can be harmless if every omitted byte already equals
+    // the candidate. Success still requires the exact final record and counter.
+    for source in 1..=CAPACITY {
+        for write in 1..=3 {
+            for prefix in 0..=512 {
+                for fail in [false, true] {
+                    let mut memory = Memory {
+                        blocks: [[0xa5; 512], advanced_fixture(source)],
+                        fault: Some((write, prefix, fail)),
+                        ..Memory::empty()
+                    };
+                    let mut wallet = load(&memory);
+                    let result = reserve(&mut wallet, &mut memory);
+                    if let Ok(allocation) = result {
+                        assert!(!fail);
+                        assert_eq!(allocation.leaf(), source);
+                        assert_eq!(memory.blocks, [[0xa5; 512], advanced_fixture(source + 1)]);
+                        assert_eq!(load(&memory).identity().unwrap().next_leaf, source + 1);
+                    } else {
+                        assert_eq!(wallet.state(), State::Locked);
+                        assert!(wallet.identity().is_none());
+                        let writes = memory.writes;
+                        assert!(reserve(&mut wallet, &mut memory).is_err());
+                        assert_eq!(memory.writes, writes);
+                        let reloaded = load(&memory);
+                        if let Some(id) = reloaded.identity() {
+                            assert!(id.next_leaf == source || id.next_leaf == source + 1);
+                            if id.next_leaf == source {
+                                assert_eq!((write, prefix), (1, 0));
+                            }
+                        } else {
+                            assert_eq!(reloaded.state(), State::Locked);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn reservation_reauthenticates_and_never_repairs_corruption() {
+    for block in 0..2 {
+        for offset in 0..512 {
+            let mut memory = Memory::committed();
+            let mut wallet = load(&memory);
+            memory.blocks[block][offset] ^= 1;
+            let before = memory.blocks;
+            assert!(reserve(&mut wallet, &mut memory).is_err());
+            assert_eq!(wallet.state(), State::Locked);
+            assert_eq!(memory.blocks, before);
+            assert_eq!(memory.writes, 0);
+        }
+    }
+    let mut memory = Memory::committed();
+    let mut wallet = load(&memory);
+    assert!(wallet
+        .reserve_leaf(&mut memory, &HostCrypto, &[8; 32])
+        .is_err());
+    assert_eq!(wallet.state(), State::Locked);
+    assert_eq!(memory.writes, 0);
+}
+
+#[test]
+fn reservation_rejects_stale_live_state_and_changed_generation() {
+    let mut memory = Memory::committed();
+    let mut first = load(&memory);
+    let mut stale = load(&memory);
+    drop(reserve(&mut first, &mut memory).unwrap());
+    let before = memory.clone();
+    assert!(reserve(&mut stale, &mut memory).is_err());
+    assert_eq!(stale.state(), State::Locked);
+    assert_eq!(memory.blocks, before.blocks);
+    assert_eq!(memory.writes, before.writes);
+
+    // Detect a rollback against the still-live instance, not across a reset.
+    memory.blocks[1] = *fixture();
+    assert!(reserve(&mut first, &mut memory).is_err());
+    assert_eq!(first.state(), State::Locked);
+    assert_eq!(memory.writes, before.writes);
+
+    let mut wallet = load(&memory);
+    memory.blocks[1][56] ^= 1;
+    retag(&mut memory.blocks[1]);
+    assert!(reserve(&mut wallet, &mut memory).is_err());
+    assert_eq!(wallet.state(), State::Locked);
+    assert_eq!(memory.writes, before.writes);
+}
+
+#[test]
+fn authentic_snapshot_before_reload_is_not_claimed_as_freshness_protection() {
+    let mut memory = Memory::committed();
+    let snapshot = memory.clone();
+    let mut wallet = load(&memory);
+    drop(reserve(&mut wallet, &mut memory).unwrap());
+    // Deliberate public-fixture rollback: the whole persistent history is lost.
+    memory = snapshot;
+    let mut restored = load(&memory);
+    assert_eq!(reserve(&mut restored, &mut memory).unwrap().leaf(), 1);
+}
+
+#[test]
+fn reservation_crypto_errors_return_no_material_and_lock() {
+    use std::cell::Cell;
+    struct FallibleCrypto {
+        calls: Cell<usize>,
+        fail_at: usize,
+    }
+    impl Crypto for FallibleCrypto {
+        fn hmac(&self, key: &[u8; 32], data: &[u8], out: &mut [u8; 32]) -> Result<(), Error> {
+            self.calls.set(self.calls.get() + 1);
+            if self.calls.get() == self.fail_at {
+                return Err(Error::Crypto);
+            }
+            HostCrypto.hmac(key, data, out)
+        }
+    }
+    let mut memory = Memory::committed();
+    let mut wallet = load(&memory);
+    let crypto = FallibleCrypto {
+        calls: Cell::new(0),
+        fail_at: 0,
+    };
+    drop(wallet.reserve_leaf(&mut memory, &crypto, &APP_KEY).unwrap());
+    for fail_at in 1..=crypto.calls.get() {
+        let mut memory = Memory::committed();
+        let mut wallet = load(&memory);
+        let broken = FallibleCrypto {
+            calls: Cell::new(0),
+            fail_at,
+        };
+        assert!(wallet.reserve_leaf(&mut memory, &broken, &APP_KEY).is_err());
+        assert_eq!(wallet.state(), State::Locked);
+        assert!(wallet.identity().is_none());
+    }
+}
+
+#[test]
+fn nonready_wallets_cannot_reserve_or_write() {
+    for mut memory in [
+        Memory::empty(),
+        Memory {
+            blocks: [[0xa5; 512], advanced_fixture(5)],
+            ..Memory::empty()
+        },
+    ] {
+        let mut wallet = load(&memory);
+        let state = wallet.state();
+        let before = memory.blocks;
+        assert!(matches!(
+            reserve(&mut wallet, &mut memory),
+            Err(Error::BadState)
+        ));
+        assert_eq!(wallet.state(), state);
+        assert_eq!(memory.blocks, before);
+        assert_eq!(memory.writes, 0);
+    }
+    let mut memory = Memory::committed();
+    assert!(reserve(&mut Wallet::locked(), &mut memory).is_err());
+    assert_eq!(memory.writes, 0);
+}
+
+#[test]
+fn core_allocation_rejects_invalid_counters_without_mutation() {
+    for (capacity, next) in [(4u32, 0u32), (4, 5), (0, 1), (u32::MAX, 1), (4, u32::MAX)] {
+        let mut bytes = fixture()[136..400].to_vec();
+        bytes[128..132].copy_from_slice(&capacity.to_be_bytes());
+        bytes[132..136].copy_from_slice(&next.to_be_bytes());
+        let mut keys = Keys::from_bytes::<SelectedProfile>(&bytes).unwrap();
+        assert_eq!(keys.reserve_next_stateful_leaf(), None);
+        assert_eq!(keys.to_bytes().as_slice(), bytes);
+    }
+}

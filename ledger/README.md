@@ -22,6 +22,12 @@ the core ABI decoder creates temporary copies of the much larger stateless
 envelope. Passing these tests is an embedded portability result, not a complete
 hardware-wallet signer or an independent cryptographic audit.
 
+**2026-12-09 reservation layer:** `ledger/common` now provides authenticated,
+fail-closed leaf reservation, backed by a checked forward-only core allocation
+API. Native tests cover interrupted writes and burned allocations. This is not
+yet connected to the device command/session path: signing remains disabled.
+See the [reservation report](docs/leaf-reservation-20261209.md).
+
 **2026-11-05 incident:** ordinary hardware acceptance is suspended after the operator reported
 a stall and factory reset following a held power button during the separate
 HW Check session. The cause is unresolved; no final original-wallet snapshot

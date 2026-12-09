@@ -90,6 +90,7 @@ pub enum State {
     Locked = 3,
 }
 
+#[derive(PartialEq, Eq)]
 pub struct Identity {
     pub commitment: [u8; 32],
     pub generation: [u8; 32],
@@ -261,6 +262,29 @@ pub struct Wallet {
     identity: Option<Identity>,
 }
 
+/// One allocation returned only after authenticated commit and readback.
+/// Not Clone/Copy: the application should keep it in one approved live request.
+/// Dropping it burns the leaf; secret key fields are zeroized by their Drop impls.
+#[must_use = "An unused reservation still consumes its leaf"]
+pub struct ReservedLeaf {
+    keys: Keys,
+    leaf: u32,
+}
+
+impl ReservedLeaf {
+    pub fn leaf(&self) -> u32 {
+        self.leaf
+    }
+
+    /// Consume this allocation for the trusted in-process signing coordinator.
+    /// Use only the commitment-bound at-leaf adapter at the returned leaf, once.
+    /// The key counter already points past it. Never export these keys or retain
+    /// them across cancellation/restart. This API is not a host import/export.
+    pub fn into_signing_material(self) -> (Keys, u32) {
+        (self.keys, self.leaf)
+    }
+}
+
 impl Wallet {
     pub fn locked() -> Self {
         Self {
@@ -300,6 +324,61 @@ impl Wallet {
     }
     pub fn identity(&self) -> Option<&Identity> {
         self.identity.as_ref()
+    }
+
+    /// Reserve after approval, before any signing or signature export.
+    /// Requires exclusive access to the storage for this whole operation.
+    /// Re-authenticates storage and rejects changes since this wallet loaded;
+    /// this is not freshness protection against a snapshot restored before boot.
+    #[inline(never)]
+    pub fn reserve_leaf(
+        &mut self,
+        storage: &mut impl Storage,
+        crypto: &impl Crypto,
+        app_key: &[u8; 32],
+    ) -> Result<ReservedLeaf, Error> {
+        self.reserve_leaf_with_checkpoint(storage, crypto, app_key, |_| Ok(()))
+    }
+
+    // Private fault hook: the app exposes neither checkpoints nor counter input.
+    #[inline(never)]
+    fn reserve_leaf_with_checkpoint(
+        &mut self,
+        storage: &mut impl Storage,
+        crypto: &impl Crypto,
+        app_key: &[u8; 32],
+        checkpoint: impl FnMut(u8) -> Result<(), Error>,
+    ) -> Result<ReservedLeaf, Error> {
+        if self.state != State::Ready {
+            return Err(Error::BadState);
+        }
+        // Any validation, crypto, or write error from here locks this instance.
+        let expected = core::mem::replace(self, Self::locked())
+            .identity
+            .ok_or(Error::Invalid)?;
+        let mut marker = [0; RECORD_LEN];
+        let mut payload = Zeroizing::new([0; RECORD_LEN]);
+        storage.read(Block::Marker, &mut marker);
+        storage.read(Block::Payload, &mut payload);
+        if marker != [0xa5; RECORD_LEN] {
+            return Err(Error::Invalid);
+        }
+        let current = validate(&payload, crypto, app_key)?;
+        if current != expected {
+            return Err(Error::Invalid);
+        }
+        // Only parse keys after authenticating this exact payload.
+        let mut keys =
+            Keys::from_bytes::<SelectedProfile>(&payload[136..400]).ok_or(Error::Invalid)?;
+        let leaf = keys.reserve_next_stateful_leaf().ok_or(Error::Invalid)?;
+        let record = encode(&keys, &current.generation, crypto, app_key)?;
+        let candidate = validate(&record, crypto, app_key)?;
+        let loaded = commit_record(storage, crypto, app_key, &record, checkpoint)?;
+        if loaded.identity.as_ref() != Some(&candidate) {
+            return Err(Error::Storage);
+        }
+        *self = loaded;
+        Ok(ReservedLeaf { keys, leaf })
     }
 
     // Keep serialization/readback buffers out of the caller's keygen frame.
