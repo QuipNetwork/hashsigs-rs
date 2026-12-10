@@ -1,5 +1,6 @@
 DOCKER ?= docker
 IMAGE ?= hashsigs-ledger:local
+SPEED_IMAGE ?= hashsigs-ledger:speed
 LEDGER_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 REPO_DIR := $(abspath $(LEDGER_DIR)/..)
 USB_DEVICE ?=
@@ -11,7 +12,7 @@ WALLET_ARGS ?=
 WALLET_TIMEOUT ?= 180
 RUN = $(DOCKER) run --rm --network none --user "$$(id -u):$$(id -g)"
 
-.PHONY: help check-docker build check test run test-hardware wallet-hardware bench-hardware measure build-nvm-diag test-nvm-diag build-hw-check test-hw-check build-launch-check test-launch-check build-keygen-bench test-keygen-bench
+.PHONY: help check-docker build check test run test-hardware wallet-hardware bench-hardware measure build-nvm-diag test-nvm-diag build-hw-check test-hw-check build-launch-check test-launch-check build-keygen-bench test-keygen-bench build-speed-bench test-speed-bench
 .DEFAULT_GOAL := help
 
 help:
@@ -24,6 +25,7 @@ help:
 	@echo 'make -C ledger test-hw-check   Build and test the separate resource/permission app'
 	@echo 'make -C ledger test-launch-check Build and test the SDK-only launch/exit control'
 	@echo 'make -C ledger test-keygen-bench Build and test full-budget (4096 signatures) key generation'
+	@echo 'make -C ledger test-speed-bench Build/test public SHA-256/Keccak leaf workloads at opt z, 2, 3'
 	@echo 'make -C ledger run            Open Speculos at http://localhost:5000'
 	@echo 'make -C ledger test-hardware USB_DEVICE=/dev/bus/usb/BBB/DDD'
 	@echo 'make -C ledger wallet-hardware USB_DEVICE=/dev/bus/usb/BBB/DDD BENCH_OUTPUT=... WALLET_ARGS="snapshot --output /out/state.json"'
@@ -83,6 +85,17 @@ build-keygen-bench: build
 
 test-keygen-bench: build-keygen-bench
 	$(RUN) $(IMAGE) python -B -m pytest keygen-bench/tests --confcutdir=keygen-bench -v -s --timeout=1800 $(PYTEST_ARGS)
+
+# Public-fixture-only experiment. The regular firmware and its crypto backend
+# are unchanged; installation and USB measurements are explicit operator work.
+build-speed-bench: build
+	$(DOCKER) build --file $(LEDGER_DIR)/speed-bench/Dockerfile --build-arg BASE_IMAGE=$(IMAGE) --tag $(SPEED_IMAGE) $(REPO_DIR)
+	mkdir -p $(LEDGER_DIR)/artifacts/speed-bench
+	$(RUN) --mount "type=bind,src=$(LEDGER_DIR)/artifacts/speed-bench,dst=/out" $(SPEED_IMAGE) \
+		sh -c 'cp -r /speed-artifacts/. /out/ && cd /out && sha256sum z/app.elf 2/app.elf 3/app.elf reference.json dual-reference.json native-speed > SHA256SUMS'
+
+test-speed-bench: build-speed-bench
+	$(RUN) $(SPEED_IMAGE) python -B -m pytest speed-bench/tests --confcutdir=speed-bench -v -s --timeout=180 $(PYTEST_ARGS)
 
 run: build
 	$(DOCKER) run --rm -it --user "$$(id -u):$$(id -g)" --publish 127.0.0.1:5000:5000 $(IMAGE) \

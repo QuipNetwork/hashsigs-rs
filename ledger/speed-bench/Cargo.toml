@@ -1,0 +1,34 @@
+[package]
+name = "hashsigs-ledger-speed-bench"
+version = "0.3.0"
+authors = ["hashsigs-rs contributors"]
+edition = "2021"
+license = "AGPL-3.0-or-later"
+publish = false
+
+[workspace]
+
+[features]
+sdk-heap = ["ledger_device_sdk/heap"]
+hardware-tests = []
+
+[dependencies]
+ledger_device_sdk = { version = "=1.36.1", default-features = false, features = ["io_new", "sys"] }
+sha2 = { version = "=0.10.9", default-features = false }
+sha3 = { version = "=0.10.9", default-features = false }
+embedded-alloc = "=0.5.1"
+critical-section = "=1.2.0"
+
+[build-dependencies]
+sha2 = { version = "=0.10.9", default-features = false }
+
+[package.metadata.ledger]
+name = "SHRINCS Speed"
+curve = ["slip21"]
+path = []
+path_slip21 = ["quip.network/SHRINCS/SPEED-BENCH/v1"]
+flags = "0"
+apex_p = { icon = "../app/icons/crab_32x32.png" }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("apex_p"))'] }

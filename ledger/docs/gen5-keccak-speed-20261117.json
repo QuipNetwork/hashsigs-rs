@@ -1,0 +1,2232 @@
+{
+  "schema": 1,
+  "date": "2026-11-17",
+  "metadata": {
+    "recorded_utc": "2026-11-17T21:52:48.707868+00:00",
+    "git_head": "98fe4c0069aceff011508aa395ff15554f72b176",
+    "git_status": " M ledger/Makefile\n M ledger/README.md\n M ledger/docs/hashsig-spec.md\n?? ledger/docs/cached-signing-plan.md\n?? ledger/docs/gen5-speed-20261112.csv\n?? ledger/docs/gen5-speed-20261112.json\n?? ledger/docs/gen5-speed-20261112.md\n?? ledger/host/examples/\n?? ledger/speed-bench/\n",
+    "cpu": {
+      "lscpu": [
+        {
+          "field": "Architecture:",
+          "data": "x86_64"
+        },
+        {
+          "field": "CPU op-mode(s):",
+          "data": "32-bit, 64-bit"
+        },
+        {
+          "field": "Address sizes:",
+          "data": "48 bits physical, 48 bits virtual"
+        },
+        {
+          "field": "Byte Order:",
+          "data": "Little Endian"
+        },
+        {
+          "field": "CPU(s):",
+          "data": "32"
+        },
+        {
+          "field": "On-line CPU(s) list:",
+          "data": "0-31"
+        },
+        {
+          "field": "Vendor ID:",
+          "data": "AuthenticAMD"
+        },
+        {
+          "field": "Model name:",
+          "data": "AMD Ryzen 9 9950X3D 16-Core Processor"
+        },
+        {
+          "field": "CPU family:",
+          "data": "26"
+        },
+        {
+          "field": "Model:",
+          "data": "68"
+        },
+        {
+          "field": "Thread(s) per core:",
+          "data": "2"
+        },
+        {
+          "field": "Core(s) per socket:",
+          "data": "16"
+        },
+        {
+          "field": "Socket(s):",
+          "data": "1"
+        },
+        {
+          "field": "Stepping:",
+          "data": "0"
+        },
+        {
+          "field": "Frequency boost:",
+          "data": "disabled"
+        },
+        {
+          "field": "CPU(s) scaling MHz:",
+          "data": "45%"
+        },
+        {
+          "field": "CPU max MHz:",
+          "data": "5756.4521"
+        },
+        {
+          "field": "CPU min MHz:",
+          "data": "624.1940"
+        },
+        {
+          "field": "BogoMIPS:",
+          "data": "8583.39"
+        },
+        {
+          "field": "Flags:",
+          "data": "fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good amd_lbr_v2 nopl xtopology nonstop_tsc cpuid extd_apicid aperfmperf rapl pni pclmulqdq monitor ssse3 fma cx16 sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand lahf_lm cmp_legacy svm extapic cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw ibs skinit wdt tce topoext perfctr_core perfctr_nb bpext perfctr_llc mwaitx cpuid_fault cat_l3 cdp_l3 hw_pstate ssbd mba perfmon_v2 ibrs ibpb stibp ibrs_enhanced vmmcall fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid cqm rdt_a avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves cqm_llc cqm_occup_llc cqm_mbm_total cqm_mbm_local user_shstk avx_vnni avx512_bf16 clzero irperf xsaveerptr rdpru wbnoinvd cppc arat npt lbrv svm_lock nrip_save tsc_scale vmcb_clean flushbyasid decodeassists pausefilter pfthreshold avic v_vmsave_vmload vgif x2avic v_spec_ctrl vnmi avx512vbmi umip pku ospke avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid bus_lock_detect movdiri movdir64b overflow_recov succor smca fsrm avx512_vp2intersect flush_l1d amd_lbr_pmc_freeze"
+        },
+        {
+          "field": "Virtualization:",
+          "data": "AMD-V"
+        },
+        {
+          "field": "L1d cache:",
+          "data": "768 KiB (16 instances)"
+        },
+        {
+          "field": "L1i cache:",
+          "data": "512 KiB (16 instances)"
+        },
+        {
+          "field": "L2 cache:",
+          "data": "16 MiB (16 instances)"
+        },
+        {
+          "field": "L3 cache:",
+          "data": "128 MiB (2 instances)"
+        },
+        {
+          "field": "NUMA node(s):",
+          "data": "1"
+        },
+        {
+          "field": "NUMA node0 CPU(s):",
+          "data": "0-31"
+        },
+        {
+          "field": "Vulnerability Gather data sampling:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Ghostwrite:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Indirect target selection:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Itlb multihit:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability L1tf:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Mds:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Meltdown:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Mmio stale data:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Old microcode:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Reg file data sampling:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Retbleed:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Spec rstack overflow:",
+          "data": "Mitigation; IBPB on VMEXIT only"
+        },
+        {
+          "field": "Vulnerability Spec store bypass:",
+          "data": "Mitigation; Speculative Store Bypass disabled via prctl"
+        },
+        {
+          "field": "Vulnerability Spectre v1:",
+          "data": "Mitigation; usercopy/swapgs barriers and __user pointer sanitization"
+        },
+        {
+          "field": "Vulnerability Spectre v2:",
+          "data": "Mitigation; Enhanced / Automatic IBRS; IBPB conditional; STIBP always-on; PBRSB-eIBRS Not affected; BHI Not affected"
+        },
+        {
+          "field": "Vulnerability Srbds:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Tsa:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Tsx async abort:",
+          "data": "Not affected"
+        },
+        {
+          "field": "Vulnerability Vmscape:",
+          "data": "Mitigation; IBPB on VMEXIT"
+        }
+      ]
+    },
+    "docker_image": "sha256:5f8fb7966eb822a595234966bf46b13a774276220633b7f88ef36f828067f070",
+    "source_id": "d6a79ae93ff562e627ad99a9140496448695c6ba3cade802e45ea16369b6595e",
+    "compiler": "rustc 1.97.0-nightly a5c825cd8 2026-04-14 (nightly-2026-04-15)",
+    "sdk": "1.36.1",
+    "sha256": {
+      "compiled-source.tar.gz": "47373a727381a3d1438d6a53c7404be0ce7079845fb9bd40ea4961434b0c0e67",
+      "native-speed": "6688cbaa4323e2641fd34267b04e3d5bace6d3ad8188d3eb865dd7ed72ea3186",
+      "z/app.elf": "f30d68c479b2fcee22533312b36f283337ad26692b6287c836d3398f644f3fd4",
+      "2/app.elf": "6492509e865095ab000165119c199b2275922f3753491c2a95092d433daa1f70",
+      "3/app.elf": "ba87a5c6edd2b532852f1ed87aa514c6c98022b7786845fd113e09f5855b65c7",
+      "z/install.apdu": "fa38bf3291784aa03dbe5d7ee2ba5aa169d400a3d1218786158a2ed32b7ea6f9",
+      "2/install.apdu": "ed9dacf098be8a7e8634d917eaa16a455adb670082da0978db85065ca1285837",
+      "3/install.apdu": "a32c3b98f9384937f8adbfc4e072dd0593f51faf39277cad8ec07fd04dc9cb0d",
+      "native.json": "34abbcdd11b588c9df2458f3ea1619a3d5f849c3b3b158df5cb2c9c45b33ebe4",
+      "native-validation.json": "6a7d6caac84a434c26d860240d880a11d9a5ba11382d934d27e5233c33dca95c",
+      "emulator.log": "b7f6dd3cd5aa76a56c9b0191d4fa77946beaa8ea607e5757af8fd347593cdbb0"
+    },
+    "cpu_controls": "One thread; no affinity pinning or frequency control; lscpu reports boost disabled. No concurrent benchmark during native timing.",
+    "device_settings": "Operator reports home unlocked, auto-lock Disabled, Ledger Live closed."
+  },
+  "device_os": {
+    "schema": 1,
+    "action": "os-version",
+    "note": "",
+    "expected_hardware_app_version": "0.1.1",
+    "expected_elf_sha256": null,
+    "recorder_sha256": "472225cb6ad6b8a5353284c08f5dc067d5ff7cc067af6416c99f5b348c187166",
+    "transport_sha256": "b62b30cbcaf278efaec9b70b2eb2b56d77c91a600fd553075a33e1abc8872d6d",
+    "events": "os-version-usbgroup.events.jsonl",
+    "hardware_acceptance": false,
+    "version_info": "Container: \n    target_id = 0x33400004\n    se_version = u'1.1.1' (total 5)\n    flags = Container: \n        signed_mcu = True\n        is_onboarded = True\n        hsm_initialized = True\n        pin_validated = True\n    mcu_version = u'8.1.2' (total 5)\n    mcu_bl_version = u'7.1.2' (total 5)\n    hw_version = b'' (total 0)\n    language = u'\\x00' (total 1)\n    recover_state = 0x00",
+    "action_passed": true
+  },
+  "native_validation": {
+    "passed": true,
+    "samples_validated": 60,
+    "independent_oracles": [
+      "Python hashlib SHA-256",
+      "PyCryptodome Keccak-256"
+    ],
+    "full_capacity_stateful_roots_checked": true,
+    "note": "Stateless roots are produced by the unchanged core, not independently recomputed here."
+  },
+  "summaries": [
+    {
+      "platform": "desktop",
+      "run": "native",
+      "algorithm": "keccak256",
+      "workload": "chain-hashes",
+      "count": 127,
+      "samples": 5,
+      "median_seconds": 3.540924560546875e-05,
+      "min_seconds": 3.496152587890625e-05,
+      "max_seconds": 3.566614770507812e-05,
+      "raw_seconds_per_unit": 2.7881295752337597e-07
+    },
+    {
+      "platform": "desktop",
+      "run": "native",
+      "algorithm": "keccak256",
+      "workload": "full-hybrid-keygen",
+      "count": 4096,
+      "samples": 5,
+      "median_seconds": 1.270619022,
+      "min_seconds": 1.266756909,
+      "max_seconds": 1.273499664,
+      "raw_seconds_per_unit": 1.270619022
+    },
+    {
+      "platform": "desktop",
+      "run": "native",
+      "algorithm": "keccak256",
+      "workload": "stateful-root",
+      "count": 1,
+      "samples": 5,
+      "median_seconds": 0.00029073485546875,
+      "min_seconds": 0.00028951884375,
+      "max_seconds": 0.00029093065625,
+      "raw_seconds_per_unit": 0.00029073485546875
+    },
+    {
+      "platform": "desktop",
+      "run": "native",
+      "algorithm": "keccak256",
+      "workload": "stateful-root",
+      "count": 4,
+      "samples": 5,
+      "median_seconds": 0.00116336521875,
+      "min_seconds": 0.001156715,
+      "max_seconds": 0.00117247575,
+      "raw_seconds_per_unit": 0.0002908413046875
+    },
+    {
+      "platform": "desktop",
+      "run": "native",
+      "algorithm": "keccak256",
+      "workload": "stateful-root",
+      "count": 16,
+      "samples": 5,
+      "median_seconds": 0.0046150094375,
+      "min_seconds": 0.0046107206875,
+      "max_seconds": 0.0046153933125,
+      "raw_seconds_per_unit": 0.00028843808984375
+    },
+    {
+      "platform": "desktop",
+      "run": "native",
+      "algorithm": "sha256",
+      "workload": "chain-hashes",
+      "count": 127,
+      "samples": 5,
+      "median_seconds": 9.073190185546874e-06,
+      "min_seconds": 8.939025146484376e-06,
+      "max_seconds": 9.111159912109375e-06,
+      "raw_seconds_per_unit": 7.14424424058809e-08
+    },
+    {
+      "platform": "desktop",
+      "run": "native",
+      "algorithm": "sha256",
+      "workload": "full-hybrid-keygen",
+      "count": 4096,
+      "samples": 5,
+      "median_seconds": 0.33341317,
+      "min_seconds": 0.332164539,
+      "max_seconds": 0.338776937,
+      "raw_seconds_per_unit": 0.33341317
+    },
+    {
+      "platform": "desktop",
+      "run": "native",
+      "algorithm": "sha256",
+      "workload": "stateful-root",
+      "count": 1,
+      "samples": 5,
+      "median_seconds": 7.520770703125e-05,
+      "min_seconds": 7.51796875e-05,
+      "max_seconds": 7.630259375e-05,
+      "raw_seconds_per_unit": 7.520770703125e-05
+    },
+    {
+      "platform": "desktop",
+      "run": "native",
+      "algorithm": "sha256",
+      "workload": "stateful-root",
+      "count": 4,
+      "samples": 5,
+      "median_seconds": 0.000300536375,
+      "min_seconds": 0.000299637625,
+      "max_seconds": 0.000303922765625,
+      "raw_seconds_per_unit": 7.513409375e-05
+    },
+    {
+      "platform": "desktop",
+      "run": "native",
+      "algorithm": "sha256",
+      "workload": "stateful-root",
+      "count": 16,
+      "samples": 5,
+      "median_seconds": 0.0012019933125,
+      "min_seconds": 0.0012001535625,
+      "max_seconds": 0.00120289,
+      "raw_seconds_per_unit": 7.512458203125e-05
+    },
+    {
+      "platform": "Ledger Gen5",
+      "run": "short",
+      "algorithm": "keccak256",
+      "workload": "chain-hashes",
+      "count": 127,
+      "samples": 5,
+      "median_seconds": 0.050231331,
+      "min_seconds": 0.050042384,
+      "max_seconds": 0.050459352,
+      "raw_seconds_per_unit": 0.00039552229133858264
+    },
+    {
+      "platform": "Ledger Gen5",
+      "run": "short",
+      "algorithm": "keccak256",
+      "workload": "stateful-root",
+      "count": 1,
+      "samples": 5,
+      "median_seconds": 0.355242954,
+      "min_seconds": 0.349221724,
+      "max_seconds": 0.355588048,
+      "raw_seconds_per_unit": 0.355242954
+    },
+    {
+      "platform": "Ledger Gen5",
+      "run": "short",
+      "algorithm": "sha256",
+      "workload": "chain-hashes",
+      "count": 127,
+      "samples": 5,
+      "median_seconds": 0.032292848,
+      "min_seconds": 0.032182188,
+      "max_seconds": 0.032419116,
+      "raw_seconds_per_unit": 0.0002542743937007874
+    },
+    {
+      "platform": "Ledger Gen5",
+      "run": "short",
+      "algorithm": "sha256",
+      "workload": "stateful-root",
+      "count": 1,
+      "samples": 5,
+      "median_seconds": 0.199366207,
+      "min_seconds": 0.199064245,
+      "max_seconds": 0.199524606,
+      "raw_seconds_per_unit": 0.199366207
+    },
+    {
+      "platform": "Ledger Gen5",
+      "run": "four",
+      "algorithm": "keccak256",
+      "workload": "chain-hashes",
+      "count": 127,
+      "samples": 5,
+      "median_seconds": 0.050224989,
+      "min_seconds": 0.049093421,
+      "max_seconds": 0.05050586,
+      "raw_seconds_per_unit": 0.00039547235433070867
+    },
+    {
+      "platform": "Ledger Gen5",
+      "run": "four",
+      "algorithm": "keccak256",
+      "workload": "stateful-root",
+      "count": 4,
+      "samples": 5,
+      "median_seconds": 1.367093564,
+      "min_seconds": 1.365974967,
+      "max_seconds": 1.3731269,
+      "raw_seconds_per_unit": 0.341773391
+    },
+    {
+      "platform": "Ledger Gen5",
+      "run": "four",
+      "algorithm": "sha256",
+      "workload": "chain-hashes",
+      "count": 127,
+      "samples": 5,
+      "median_seconds": 0.032168084,
+      "min_seconds": 0.032054369,
+      "max_seconds": 0.032268363,
+      "raw_seconds_per_unit": 0.000253292
+    },
+    {
+      "platform": "Ledger Gen5",
+      "run": "four",
+      "algorithm": "sha256",
+      "workload": "stateful-root",
+      "count": 4,
+      "samples": 5,
+      "median_seconds": 0.770204941,
+      "min_seconds": 0.769257467,
+      "max_seconds": 0.770390843,
+      "raw_seconds_per_unit": 0.19255123525
+    }
+  ],
+  "comparison": [
+    {
+      "platform": "desktop",
+      "algorithm": "sha256",
+      "hash_seconds": 7.14424424058809e-08,
+      "hash_timing_kind": "measured batch average",
+      "one_leaf_root_seconds": 7.520770703125e-05,
+      "amortized_leaf_seconds": 7.513409375e-05,
+      "stateful_4096_estimate_seconds": 0.307749248,
+      "hybrid_4096_equal_leaf_model_seconds": 0.326983576,
+      "hybrid_4096_measured_seconds": 0.33341317
+    },
+    {
+      "platform": "desktop",
+      "algorithm": "keccak256",
+      "hash_seconds": 2.7881295752337597e-07,
+      "hash_timing_kind": "measured batch average",
+      "one_leaf_root_seconds": 0.00029073485546875,
+      "amortized_leaf_seconds": 0.0002908413046875,
+      "stateful_4096_estimate_seconds": 1.191285984,
+      "hybrid_4096_equal_leaf_model_seconds": 1.265741358,
+      "hybrid_4096_measured_seconds": 1.270619022
+    },
+    {
+      "platform": "Ledger Gen5",
+      "algorithm": "sha256",
+      "hash_seconds": 0.0001837392283464567,
+      "hash_timing_kind": "baseline-adjusted estimate from 127-hash request",
+      "one_leaf_root_seconds": 0.199366207,
+      "amortized_leaf_seconds": 0.19255123525,
+      "stateful_4096_estimate_seconds": 788.689859584,
+      "hybrid_4096_equal_leaf_model_seconds": 837.982975808,
+      "hybrid_4096_measured_seconds": null
+    },
+    {
+      "platform": "Ledger Gen5",
+      "algorithm": "keccak256",
+      "hash_seconds": 0.00032498712598425195,
+      "hash_timing_kind": "baseline-adjusted estimate from 127-hash request",
+      "one_leaf_root_seconds": 0.355242954,
+      "amortized_leaf_seconds": 0.341773391,
+      "stateful_4096_estimate_seconds": 1399.903809536,
+      "hybrid_4096_equal_leaf_model_seconds": 1487.397797632,
+      "hybrid_4096_measured_seconds": null
+    }
+  ],
+  "formulas": {
+    "ledger_hash": "(median(127-hash request) - median(zero-work request)) / 127",
+    "amortized_leaf": "median(capacity-four root) / 4",
+    "stateful_4096": "median(capacity-four root) * 1024",
+    "hybrid_equal_leaf_model": "median(capacity-four root) / 4 * (4096 + 256)"
+  },
+  "limitations": [
+    "Keccak-256 is not NIST SHA3-256; no NIST SHA3-256 profile is measured.",
+    "Ledger timings include USB, fsync logging, and per-leaf event polls.",
+    "Hash baseline subtraction is an estimate, not CPU-cycle measurement.",
+    "Stateful projection scales a four-leaf request including setup/USB/polls.",
+    "Hybrid model assumes each of the 256 stateless leaves costs the same as a stateful leaf; full keygen UI/event/allocator overhead is not modeled.",
+    "Ledger full hybrid keygen is not measured in this experiment.",
+    "Desktop full hybrid keygen is measured, single-thread, opt 2/LTO; CPU not pinned and frequency not controlled.",
+    "Desktop full-keygen stateless roots were not independently recomputed by Python.",
+    "Artifact fingerprints do not attest installed code; these fixtures do not establish wallet acceptance."
+  ],
+  "native": {
+    "lto": true,
+    "notes": [
+      "No parallel feature; public fixed fixture only.",
+      "Instant elapsed time includes loop/API overhead; no baseline subtraction.",
+      "Full hybrid keygen is actually measured at capacity 4096; component projections are separate.",
+      "Keccak-256 is not NIST SHA3-256."
+    ],
+    "opt_level": "2",
+    "platform": "native CPU",
+    "references": [
+      {
+        "algorithm": "sha256",
+        "cases": [
+          {
+            "capacity": 1,
+            "root": "9846ea5bb87b77dea4d92ea9f71f3181c8363a1165c4d444785ab02be5ccbffb"
+          },
+          {
+            "capacity": 4,
+            "root": "120aa3bafc7725f470915be4ad98d6622cc5807078addd1543d721ca8ddcaf84"
+          },
+          {
+            "capacity": 16,
+            "root": "e4b7aa4ca31fffb420fd3405ec0ea19507a574d84b6dbc42f6bd70f6d06dd980"
+          }
+        ],
+        "profile": "shrincs-256s-sha2"
+      },
+      {
+        "algorithm": "keccak256",
+        "cases": [
+          {
+            "capacity": 1,
+            "root": "f4d792fc343aca4818a3567ab8fe000e9b53fe59707842b0290b847bf5fcb8a3"
+          },
+          {
+            "capacity": 4,
+            "root": "08403edda4c11af08f6efebdd0fc043bd73804b202fbd5eeb5978b8073abaa4d"
+          },
+          {
+            "capacity": 16,
+            "root": "6b7bbae87b0eab67532819401a63785c07c942a75233761c169066b8cecdad8d"
+          }
+        ],
+        "profile": "shrincs-256s-keccak"
+      }
+    ],
+    "samples": [
+      {
+        "algorithm": "sha256",
+        "count": 127,
+        "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+        "phase": "warmup",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 4096,
+        "sample": -1,
+        "seconds": 0.036661696,
+        "seconds_per_unit": 7.047723917322835e-08,
+        "stateless_root": null,
+        "workload": "chain-hashes"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 127,
+        "digest": "5af3c66f097f207be9f031b720aaa6e98e68cc7355492b52a6c4c05ca64a736e",
+        "phase": "warmup",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 4096,
+        "sample": -1,
+        "seconds": 0.144537517,
+        "seconds_per_unit": 2.7785417115218996e-07,
+        "stateless_root": null,
+        "workload": "chain-hashes"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 127,
+        "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+        "phase": "measured",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 4096,
+        "sample": 0,
+        "seconds": 0.036614247,
+        "seconds_per_unit": 7.038602477546753e-08,
+        "stateless_root": null,
+        "workload": "chain-hashes"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 127,
+        "digest": "5af3c66f097f207be9f031b720aaa6e98e68cc7355492b52a6c4c05ca64a736e",
+        "phase": "measured",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 4096,
+        "sample": 0,
+        "seconds": 0.145931344,
+        "seconds_per_unit": 2.805336183562992e-07,
+        "stateless_root": null,
+        "workload": "chain-hashes"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 127,
+        "digest": "5af3c66f097f207be9f031b720aaa6e98e68cc7355492b52a6c4c05ca64a736e",
+        "phase": "measured",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 4096,
+        "sample": 1,
+        "seconds": 0.144198385,
+        "seconds_per_unit": 2.772022349440207e-07,
+        "stateless_root": null,
+        "workload": "chain-hashes"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 127,
+        "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+        "phase": "measured",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 4096,
+        "sample": 1,
+        "seconds": 0.037227337,
+        "seconds_per_unit": 7.156460883673721e-08,
+        "stateless_root": null,
+        "workload": "chain-hashes"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 127,
+        "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+        "phase": "measured",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 4096,
+        "sample": 2,
+        "seconds": 0.036840675,
+        "seconds_per_unit": 7.082130251906988e-08,
+        "stateless_root": null,
+        "workload": "chain-hashes"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 127,
+        "digest": "5af3c66f097f207be9f031b720aaa6e98e68cc7355492b52a6c4c05ca64a736e",
+        "phase": "measured",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 4096,
+        "sample": 2,
+        "seconds": 0.14503627,
+        "seconds_per_unit": 2.7881295752337597e-07,
+        "stateless_root": null,
+        "workload": "chain-hashes"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 127,
+        "digest": "5af3c66f097f207be9f031b720aaa6e98e68cc7355492b52a6c4c05ca64a736e",
+        "phase": "measured",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 4096,
+        "sample": 3,
+        "seconds": 0.146088541,
+        "seconds_per_unit": 2.808358087014025e-07,
+        "stateless_root": null,
+        "workload": "chain-hashes"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 127,
+        "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+        "phase": "measured",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 4096,
+        "sample": 3,
+        "seconds": 0.037319311,
+        "seconds_per_unit": 7.174141663078248e-08,
+        "stateless_root": null,
+        "workload": "chain-hashes"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 127,
+        "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+        "phase": "measured",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 4096,
+        "sample": 4,
+        "seconds": 0.037163787,
+        "seconds_per_unit": 7.14424424058809e-08,
+        "stateless_root": null,
+        "workload": "chain-hashes"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 127,
+        "digest": "5af3c66f097f207be9f031b720aaa6e98e68cc7355492b52a6c4c05ca64a736e",
+        "phase": "measured",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 4096,
+        "sample": 4,
+        "seconds": 0.14320241,
+        "seconds_per_unit": 2.7528760534571853e-07,
+        "stateless_root": null,
+        "workload": "chain-hashes"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 1,
+        "digest": "9846ea5bb87b77dea4d92ea9f71f3181c8363a1165c4d444785ab02be5ccbffb",
+        "phase": "warmup",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 256,
+        "sample": -1,
+        "seconds": 0.01928881,
+        "seconds_per_unit": 7.53469140625e-05,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 1,
+        "digest": "f4d792fc343aca4818a3567ab8fe000e9b53fe59707842b0290b847bf5fcb8a3",
+        "phase": "warmup",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 256,
+        "sample": -1,
+        "seconds": 0.074302215,
+        "seconds_per_unit": 0.00029024302734375,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 1,
+        "digest": "9846ea5bb87b77dea4d92ea9f71f3181c8363a1165c4d444785ab02be5ccbffb",
+        "phase": "measured",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 256,
+        "sample": 0,
+        "seconds": 0.019253173,
+        "seconds_per_unit": 7.520770703125e-05,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 1,
+        "digest": "f4d792fc343aca4818a3567ab8fe000e9b53fe59707842b0290b847bf5fcb8a3",
+        "phase": "measured",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 256,
+        "sample": 0,
+        "seconds": 0.074116824,
+        "seconds_per_unit": 0.00028951884375,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 1,
+        "digest": "f4d792fc343aca4818a3567ab8fe000e9b53fe59707842b0290b847bf5fcb8a3",
+        "phase": "measured",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 256,
+        "sample": 1,
+        "seconds": 0.074439895,
+        "seconds_per_unit": 0.00029078083984375,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 1,
+        "digest": "9846ea5bb87b77dea4d92ea9f71f3181c8363a1165c4d444785ab02be5ccbffb",
+        "phase": "measured",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 256,
+        "sample": 1,
+        "seconds": 0.019533464,
+        "seconds_per_unit": 7.630259375e-05,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 1,
+        "digest": "9846ea5bb87b77dea4d92ea9f71f3181c8363a1165c4d444785ab02be5ccbffb",
+        "phase": "measured",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 256,
+        "sample": 2,
+        "seconds": 0.019246,
+        "seconds_per_unit": 7.51796875e-05,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 1,
+        "digest": "f4d792fc343aca4818a3567ab8fe000e9b53fe59707842b0290b847bf5fcb8a3",
+        "phase": "measured",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 256,
+        "sample": 2,
+        "seconds": 0.074478248,
+        "seconds_per_unit": 0.00029093065625,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 1,
+        "digest": "f4d792fc343aca4818a3567ab8fe000e9b53fe59707842b0290b847bf5fcb8a3",
+        "phase": "measured",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 256,
+        "sample": 3,
+        "seconds": 0.074163523,
+        "seconds_per_unit": 0.00028970126171875,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 1,
+        "digest": "9846ea5bb87b77dea4d92ea9f71f3181c8363a1165c4d444785ab02be5ccbffb",
+        "phase": "measured",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 256,
+        "sample": 3,
+        "seconds": 0.019246671,
+        "seconds_per_unit": 7.518230859375e-05,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 1,
+        "digest": "9846ea5bb87b77dea4d92ea9f71f3181c8363a1165c4d444785ab02be5ccbffb",
+        "phase": "measured",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 256,
+        "sample": 4,
+        "seconds": 0.019255137,
+        "seconds_per_unit": 7.521537890625e-05,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 1,
+        "digest": "f4d792fc343aca4818a3567ab8fe000e9b53fe59707842b0290b847bf5fcb8a3",
+        "phase": "measured",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 256,
+        "sample": 4,
+        "seconds": 0.074428123,
+        "seconds_per_unit": 0.00029073485546875,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 4,
+        "digest": "120aa3bafc7725f470915be4ad98d6622cc5807078addd1543d721ca8ddcaf84",
+        "phase": "warmup",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 64,
+        "sample": -1,
+        "seconds": 0.019237684,
+        "seconds_per_unit": 7.5147203125e-05,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 4,
+        "digest": "08403edda4c11af08f6efebdd0fc043bd73804b202fbd5eeb5978b8073abaa4d",
+        "phase": "warmup",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 64,
+        "sample": -1,
+        "seconds": 0.074065907,
+        "seconds_per_unit": 0.00028931994921875,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 4,
+        "digest": "120aa3bafc7725f470915be4ad98d6622cc5807078addd1543d721ca8ddcaf84",
+        "phase": "measured",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 64,
+        "sample": 0,
+        "seconds": 0.019225721,
+        "seconds_per_unit": 7.510047265625e-05,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 4,
+        "digest": "08403edda4c11af08f6efebdd0fc043bd73804b202fbd5eeb5978b8073abaa4d",
+        "phase": "measured",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 64,
+        "sample": 0,
+        "seconds": 0.074265897,
+        "seconds_per_unit": 0.00029010116015625,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 4,
+        "digest": "08403edda4c11af08f6efebdd0fc043bd73804b202fbd5eeb5978b8073abaa4d",
+        "phase": "measured",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 64,
+        "sample": 1,
+        "seconds": 0.074815015,
+        "seconds_per_unit": 0.00029224615234375,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 4,
+        "digest": "120aa3bafc7725f470915be4ad98d6622cc5807078addd1543d721ca8ddcaf84",
+        "phase": "measured",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 64,
+        "sample": 1,
+        "seconds": 0.019176808,
+        "seconds_per_unit": 7.490940625e-05,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 4,
+        "digest": "120aa3bafc7725f470915be4ad98d6622cc5807078addd1543d721ca8ddcaf84",
+        "phase": "measured",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 64,
+        "sample": 2,
+        "seconds": 0.019451057,
+        "seconds_per_unit": 7.598069140625e-05,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 4,
+        "digest": "08403edda4c11af08f6efebdd0fc043bd73804b202fbd5eeb5978b8073abaa4d",
+        "phase": "measured",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 64,
+        "sample": 2,
+        "seconds": 0.075038448,
+        "seconds_per_unit": 0.0002931189375,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 4,
+        "digest": "08403edda4c11af08f6efebdd0fc043bd73804b202fbd5eeb5978b8073abaa4d",
+        "phase": "measured",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 64,
+        "sample": 3,
+        "seconds": 0.074455374,
+        "seconds_per_unit": 0.0002908413046875,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 4,
+        "digest": "120aa3bafc7725f470915be4ad98d6622cc5807078addd1543d721ca8ddcaf84",
+        "phase": "measured",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 64,
+        "sample": 3,
+        "seconds": 0.019234328,
+        "seconds_per_unit": 7.513409375e-05,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 4,
+        "digest": "120aa3bafc7725f470915be4ad98d6622cc5807078addd1543d721ca8ddcaf84",
+        "phase": "measured",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 64,
+        "sample": 4,
+        "seconds": 0.019442802,
+        "seconds_per_unit": 7.59484453125e-05,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 4,
+        "digest": "08403edda4c11af08f6efebdd0fc043bd73804b202fbd5eeb5978b8073abaa4d",
+        "phase": "measured",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 64,
+        "sample": 4,
+        "seconds": 0.07402976,
+        "seconds_per_unit": 0.00028917875,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 16,
+        "digest": "e4b7aa4ca31fffb420fd3405ec0ea19507a574d84b6dbc42f6bd70f6d06dd980",
+        "phase": "warmup",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 16,
+        "sample": -1,
+        "seconds": 0.019210773,
+        "seconds_per_unit": 7.504208203125e-05,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 16,
+        "digest": "6b7bbae87b0eab67532819401a63785c07c942a75233761c169066b8cecdad8d",
+        "phase": "warmup",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 16,
+        "sample": -1,
+        "seconds": 0.073790728,
+        "seconds_per_unit": 0.00028824503125,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 16,
+        "digest": "e4b7aa4ca31fffb420fd3405ec0ea19507a574d84b6dbc42f6bd70f6d06dd980",
+        "phase": "measured",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 16,
+        "sample": 0,
+        "seconds": 0.019202457,
+        "seconds_per_unit": 7.500959765625e-05,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 16,
+        "digest": "6b7bbae87b0eab67532819401a63785c07c942a75233761c169066b8cecdad8d",
+        "phase": "measured",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 16,
+        "sample": 0,
+        "seconds": 0.073806397,
+        "seconds_per_unit": 0.00028830623828125,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 16,
+        "digest": "6b7bbae87b0eab67532819401a63785c07c942a75233761c169066b8cecdad8d",
+        "phase": "measured",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 16,
+        "sample": 1,
+        "seconds": 0.073845962,
+        "seconds_per_unit": 0.0002884607890625,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 16,
+        "digest": "e4b7aa4ca31fffb420fd3405ec0ea19507a574d84b6dbc42f6bd70f6d06dd980",
+        "phase": "measured",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 16,
+        "sample": 1,
+        "seconds": 0.019231893,
+        "seconds_per_unit": 7.512458203125e-05,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 16,
+        "digest": "e4b7aa4ca31fffb420fd3405ec0ea19507a574d84b6dbc42f6bd70f6d06dd980",
+        "phase": "measured",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 16,
+        "sample": 2,
+        "seconds": 0.0192356,
+        "seconds_per_unit": 7.51390625e-05,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 16,
+        "digest": "6b7bbae87b0eab67532819401a63785c07c942a75233761c169066b8cecdad8d",
+        "phase": "measured",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 16,
+        "sample": 2,
+        "seconds": 0.073846293,
+        "seconds_per_unit": 0.00028846208203125,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 16,
+        "digest": "6b7bbae87b0eab67532819401a63785c07c942a75233761c169066b8cecdad8d",
+        "phase": "measured",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 16,
+        "sample": 3,
+        "seconds": 0.073840151,
+        "seconds_per_unit": 0.00028843808984375,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 16,
+        "digest": "e4b7aa4ca31fffb420fd3405ec0ea19507a574d84b6dbc42f6bd70f6d06dd980",
+        "phase": "measured",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 16,
+        "sample": 3,
+        "seconds": 0.01924624,
+        "seconds_per_unit": 7.5180625e-05,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 16,
+        "digest": "e4b7aa4ca31fffb420fd3405ec0ea19507a574d84b6dbc42f6bd70f6d06dd980",
+        "phase": "measured",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 16,
+        "sample": 4,
+        "seconds": 0.019231181,
+        "seconds_per_unit": 7.512180078125e-05,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 16,
+        "digest": "6b7bbae87b0eab67532819401a63785c07c942a75233761c169066b8cecdad8d",
+        "phase": "measured",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 16,
+        "sample": 4,
+        "seconds": 0.073771531,
+        "seconds_per_unit": 0.00028817004296875,
+        "stateless_root": null,
+        "workload": "stateful-root"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 4096,
+        "digest": "504270122dd1ee7ccc5629e6bf86345ff55630639488fb2dd520f7e104ae38db",
+        "phase": "warmup",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 1,
+        "sample": -1,
+        "seconds": 0.332072044,
+        "seconds_per_unit": 0.332072044,
+        "stateless_root": "dc9dbbd8598d9741ca29ad4048a86fcc794941792e97d3a813a3d52128213a8e",
+        "workload": "full-hybrid-keygen"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 4096,
+        "digest": "d10961b5a08f884c1a79a832392d4028ccdb49cb372a01f2c004d8534c0b568b",
+        "phase": "warmup",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 1,
+        "sample": -1,
+        "seconds": 1.263385612,
+        "seconds_per_unit": 1.263385612,
+        "stateless_root": "2bb885d4f027877ef801380db654e29a9867e7462b812068f0fcea85165f9c8d",
+        "workload": "full-hybrid-keygen"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 4096,
+        "digest": "504270122dd1ee7ccc5629e6bf86345ff55630639488fb2dd520f7e104ae38db",
+        "phase": "measured",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 1,
+        "sample": 0,
+        "seconds": 0.332316236,
+        "seconds_per_unit": 0.332316236,
+        "stateless_root": "dc9dbbd8598d9741ca29ad4048a86fcc794941792e97d3a813a3d52128213a8e",
+        "workload": "full-hybrid-keygen"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 4096,
+        "digest": "d10961b5a08f884c1a79a832392d4028ccdb49cb372a01f2c004d8534c0b568b",
+        "phase": "measured",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 1,
+        "sample": 0,
+        "seconds": 1.266756909,
+        "seconds_per_unit": 1.266756909,
+        "stateless_root": "2bb885d4f027877ef801380db654e29a9867e7462b812068f0fcea85165f9c8d",
+        "workload": "full-hybrid-keygen"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 4096,
+        "digest": "d10961b5a08f884c1a79a832392d4028ccdb49cb372a01f2c004d8534c0b568b",
+        "phase": "measured",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 1,
+        "sample": 1,
+        "seconds": 1.271047405,
+        "seconds_per_unit": 1.271047405,
+        "stateless_root": "2bb885d4f027877ef801380db654e29a9867e7462b812068f0fcea85165f9c8d",
+        "workload": "full-hybrid-keygen"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 4096,
+        "digest": "504270122dd1ee7ccc5629e6bf86345ff55630639488fb2dd520f7e104ae38db",
+        "phase": "measured",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 1,
+        "sample": 1,
+        "seconds": 0.335599307,
+        "seconds_per_unit": 0.335599307,
+        "stateless_root": "dc9dbbd8598d9741ca29ad4048a86fcc794941792e97d3a813a3d52128213a8e",
+        "workload": "full-hybrid-keygen"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 4096,
+        "digest": "504270122dd1ee7ccc5629e6bf86345ff55630639488fb2dd520f7e104ae38db",
+        "phase": "measured",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 1,
+        "sample": 2,
+        "seconds": 0.332164539,
+        "seconds_per_unit": 0.332164539,
+        "stateless_root": "dc9dbbd8598d9741ca29ad4048a86fcc794941792e97d3a813a3d52128213a8e",
+        "workload": "full-hybrid-keygen"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 4096,
+        "digest": "d10961b5a08f884c1a79a832392d4028ccdb49cb372a01f2c004d8534c0b568b",
+        "phase": "measured",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 1,
+        "sample": 2,
+        "seconds": 1.270081227,
+        "seconds_per_unit": 1.270081227,
+        "stateless_root": "2bb885d4f027877ef801380db654e29a9867e7462b812068f0fcea85165f9c8d",
+        "workload": "full-hybrid-keygen"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 4096,
+        "digest": "d10961b5a08f884c1a79a832392d4028ccdb49cb372a01f2c004d8534c0b568b",
+        "phase": "measured",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 1,
+        "sample": 3,
+        "seconds": 1.273499664,
+        "seconds_per_unit": 1.273499664,
+        "stateless_root": "2bb885d4f027877ef801380db654e29a9867e7462b812068f0fcea85165f9c8d",
+        "workload": "full-hybrid-keygen"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 4096,
+        "digest": "504270122dd1ee7ccc5629e6bf86345ff55630639488fb2dd520f7e104ae38db",
+        "phase": "measured",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 1,
+        "sample": 3,
+        "seconds": 0.338776937,
+        "seconds_per_unit": 0.338776937,
+        "stateless_root": "dc9dbbd8598d9741ca29ad4048a86fcc794941792e97d3a813a3d52128213a8e",
+        "workload": "full-hybrid-keygen"
+      },
+      {
+        "algorithm": "sha256",
+        "count": 4096,
+        "digest": "504270122dd1ee7ccc5629e6bf86345ff55630639488fb2dd520f7e104ae38db",
+        "phase": "measured",
+        "profile": "shrincs-256s-sha2",
+        "repetitions": 1,
+        "sample": 4,
+        "seconds": 0.33341317,
+        "seconds_per_unit": 0.33341317,
+        "stateless_root": "dc9dbbd8598d9741ca29ad4048a86fcc794941792e97d3a813a3d52128213a8e",
+        "workload": "full-hybrid-keygen"
+      },
+      {
+        "algorithm": "keccak256",
+        "count": 4096,
+        "digest": "d10961b5a08f884c1a79a832392d4028ccdb49cb372a01f2c004d8534c0b568b",
+        "phase": "measured",
+        "profile": "shrincs-256s-keccak",
+        "repetitions": 1,
+        "sample": 4,
+        "seconds": 1.270619022,
+        "seconds_per_unit": 1.270619022,
+        "stateless_root": "2bb885d4f027877ef801380db654e29a9867e7462b812068f0fcea85165f9c8d",
+        "workload": "full-hybrid-keygen"
+      }
+    ],
+    "schema": 1,
+    "seed": "4242424242424242424242424242424242424242424242424242424242424242",
+    "threads": 1
+  },
+  "physical": {
+    "short": {
+      "schema": 1,
+      "backend": "physical Gen5",
+      "hardware_acceptance": false,
+      "fixture_seed": "4242424242424242424242424242424242424242424242424242424242424242",
+      "samples_per_case": 5,
+      "expected_elf_sha256": "6492509e865095ab000165119c199b2275922f3753491c2a95092d433daa1f70",
+      "recorder_sha256": "4421b78200f2884f646513b1b73e8404dd1cadeffc8242488c40282cedc291b5",
+      "note": "Public fixtures only; no wallet derivation or NVM. Host timings include USB and durable logging.",
+      "identity": {
+        "version": "0.2.0",
+        "opt_level": "2",
+        "source_sha256": "d6a79ae93ff562e627ad99a9140496448695c6ba3cade802e45ea16369b6595e",
+        "modes": [
+          "rust-vectored",
+          "ledger-vectored",
+          "ledger-packed",
+          "rust-packed",
+          "keccak-rust-vectored"
+        ],
+        "max_hashes": 4096,
+        "max_leaves": 16
+      },
+      "memory_before": {
+        "heap_capacity": 20480,
+        "heap_peak": 148,
+        "heap_current": 148,
+        "stack_capacity": 18496,
+        "stack_peak": 5240,
+        "stack_headroom": 13256
+      },
+      "samples": [
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "chain-hashes",
+          "count": 0,
+          "hash_calls": 0,
+          "event_polls": 0,
+          "seconds": 0.008957966,
+          "digest": "4242424242424242424242424242424242424242424242424242424242424242",
+          "phase": "baseline",
+          "sample": 0
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "chain-hashes",
+          "count": 0,
+          "hash_calls": 0,
+          "event_polls": 0,
+          "seconds": 0.009069166,
+          "digest": "4242424242424242424242424242424242424242424242424242424242424242",
+          "phase": "baseline",
+          "sample": 1
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "chain-hashes",
+          "count": 0,
+          "hash_calls": 0,
+          "event_polls": 0,
+          "seconds": 0.008381655,
+          "digest": "4242424242424242424242424242424242424242424242424242424242424242",
+          "phase": "baseline",
+          "sample": 2
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "chain-hashes",
+          "count": 0,
+          "hash_calls": 0,
+          "event_polls": 0,
+          "seconds": 0.008400712,
+          "digest": "4242424242424242424242424242424242424242424242424242424242424242",
+          "phase": "baseline",
+          "sample": 3
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "chain-hashes",
+          "count": 0,
+          "hash_calls": 0,
+          "event_polls": 0,
+          "seconds": 0.009184865,
+          "digest": "4242424242424242424242424242424242424242424242424242424242424242",
+          "phase": "baseline",
+          "sample": 4
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "chain-hashes",
+          "count": 127,
+          "hash_calls": 127,
+          "event_polls": 0,
+          "seconds": 0.032468751,
+          "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+          "phase": "warmup",
+          "sample": -1
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "algorithm": "keccak256",
+          "workload": "chain-hashes",
+          "count": 127,
+          "hash_calls": 127,
+          "event_polls": 0,
+          "seconds": 0.05058998,
+          "digest": "5af3c66f097f207be9f031b720aaa6e98e68cc7355492b52a6c4c05ca64a736e",
+          "phase": "warmup",
+          "sample": -1
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "chain-hashes",
+          "count": 127,
+          "hash_calls": 127,
+          "event_polls": 0,
+          "seconds": 0.032182188,
+          "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+          "phase": "measured",
+          "sample": 0
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "algorithm": "keccak256",
+          "workload": "chain-hashes",
+          "count": 127,
+          "hash_calls": 127,
+          "event_polls": 0,
+          "seconds": 0.050459352,
+          "digest": "5af3c66f097f207be9f031b720aaa6e98e68cc7355492b52a6c4c05ca64a736e",
+          "phase": "measured",
+          "sample": 0
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "algorithm": "keccak256",
+          "workload": "chain-hashes",
+          "count": 127,
+          "hash_calls": 127,
+          "event_polls": 0,
+          "seconds": 0.050042384,
+          "digest": "5af3c66f097f207be9f031b720aaa6e98e68cc7355492b52a6c4c05ca64a736e",
+          "phase": "measured",
+          "sample": 1
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "chain-hashes",
+          "count": 127,
+          "hash_calls": 127,
+          "event_polls": 0,
+          "seconds": 0.032201004,
+          "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+          "phase": "measured",
+          "sample": 1
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "chain-hashes",
+          "count": 127,
+          "hash_calls": 127,
+          "event_polls": 0,
+          "seconds": 0.032419116,
+          "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+          "phase": "measured",
+          "sample": 2
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "algorithm": "keccak256",
+          "workload": "chain-hashes",
+          "count": 127,
+          "hash_calls": 127,
+          "event_polls": 0,
+          "seconds": 0.050334687,
+          "digest": "5af3c66f097f207be9f031b720aaa6e98e68cc7355492b52a6c4c05ca64a736e",
+          "phase": "measured",
+          "sample": 2
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "algorithm": "keccak256",
+          "workload": "chain-hashes",
+          "count": 127,
+          "hash_calls": 127,
+          "event_polls": 0,
+          "seconds": 0.050231331,
+          "digest": "5af3c66f097f207be9f031b720aaa6e98e68cc7355492b52a6c4c05ca64a736e",
+          "phase": "measured",
+          "sample": 3
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "chain-hashes",
+          "count": 127,
+          "hash_calls": 127,
+          "event_polls": 0,
+          "seconds": 0.032292848,
+          "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+          "phase": "measured",
+          "sample": 3
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "chain-hashes",
+          "count": 127,
+          "hash_calls": 127,
+          "event_polls": 0,
+          "seconds": 0.032417233,
+          "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+          "phase": "measured",
+          "sample": 4
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "algorithm": "keccak256",
+          "workload": "chain-hashes",
+          "count": 127,
+          "hash_calls": 127,
+          "event_polls": 0,
+          "seconds": 0.050211423,
+          "digest": "5af3c66f097f207be9f031b720aaa6e98e68cc7355492b52a6c4c05ca64a736e",
+          "phase": "measured",
+          "sample": 4
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "stateful-root",
+          "count": 1,
+          "hash_calls": 1029,
+          "event_polls": 1,
+          "seconds": 0.202339871,
+          "digest": "9846ea5bb87b77dea4d92ea9f71f3181c8363a1165c4d444785ab02be5ccbffb",
+          "phase": "warmup",
+          "sample": -1
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "algorithm": "keccak256",
+          "workload": "stateful-root",
+          "count": 1,
+          "hash_calls": 1029,
+          "event_polls": 1,
+          "seconds": 0.355137586,
+          "digest": "f4d792fc343aca4818a3567ab8fe000e9b53fe59707842b0290b847bf5fcb8a3",
+          "phase": "warmup",
+          "sample": -1
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "stateful-root",
+          "count": 1,
+          "hash_calls": 1029,
+          "event_polls": 1,
+          "seconds": 0.199366207,
+          "digest": "9846ea5bb87b77dea4d92ea9f71f3181c8363a1165c4d444785ab02be5ccbffb",
+          "phase": "measured",
+          "sample": 0
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "algorithm": "keccak256",
+          "workload": "stateful-root",
+          "count": 1,
+          "hash_calls": 1029,
+          "event_polls": 1,
+          "seconds": 0.354840303,
+          "digest": "f4d792fc343aca4818a3567ab8fe000e9b53fe59707842b0290b847bf5fcb8a3",
+          "phase": "measured",
+          "sample": 0
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "algorithm": "keccak256",
+          "workload": "stateful-root",
+          "count": 1,
+          "hash_calls": 1029,
+          "event_polls": 1,
+          "seconds": 0.355588048,
+          "digest": "f4d792fc343aca4818a3567ab8fe000e9b53fe59707842b0290b847bf5fcb8a3",
+          "phase": "measured",
+          "sample": 1
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "stateful-root",
+          "count": 1,
+          "hash_calls": 1029,
+          "event_polls": 1,
+          "seconds": 0.199064245,
+          "digest": "9846ea5bb87b77dea4d92ea9f71f3181c8363a1165c4d444785ab02be5ccbffb",
+          "phase": "measured",
+          "sample": 1
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "stateful-root",
+          "count": 1,
+          "hash_calls": 1029,
+          "event_polls": 1,
+          "seconds": 0.199524606,
+          "digest": "9846ea5bb87b77dea4d92ea9f71f3181c8363a1165c4d444785ab02be5ccbffb",
+          "phase": "measured",
+          "sample": 2
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "algorithm": "keccak256",
+          "workload": "stateful-root",
+          "count": 1,
+          "hash_calls": 1029,
+          "event_polls": 1,
+          "seconds": 0.355242954,
+          "digest": "f4d792fc343aca4818a3567ab8fe000e9b53fe59707842b0290b847bf5fcb8a3",
+          "phase": "measured",
+          "sample": 2
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "algorithm": "keccak256",
+          "workload": "stateful-root",
+          "count": 1,
+          "hash_calls": 1029,
+          "event_polls": 1,
+          "seconds": 0.35538344,
+          "digest": "f4d792fc343aca4818a3567ab8fe000e9b53fe59707842b0290b847bf5fcb8a3",
+          "phase": "measured",
+          "sample": 3
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "stateful-root",
+          "count": 1,
+          "hash_calls": 1029,
+          "event_polls": 1,
+          "seconds": 0.199267189,
+          "digest": "9846ea5bb87b77dea4d92ea9f71f3181c8363a1165c4d444785ab02be5ccbffb",
+          "phase": "measured",
+          "sample": 3
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "stateful-root",
+          "count": 1,
+          "hash_calls": 1029,
+          "event_polls": 1,
+          "seconds": 0.199467297,
+          "digest": "9846ea5bb87b77dea4d92ea9f71f3181c8363a1165c4d444785ab02be5ccbffb",
+          "phase": "measured",
+          "sample": 4
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "algorithm": "keccak256",
+          "workload": "stateful-root",
+          "count": 1,
+          "hash_calls": 1029,
+          "event_polls": 1,
+          "seconds": 0.349221724,
+          "digest": "f4d792fc343aca4818a3567ab8fe000e9b53fe59707842b0290b847bf5fcb8a3",
+          "phase": "measured",
+          "sample": 4
+        }
+      ],
+      "memory_after": {
+        "heap_capacity": 20480,
+        "heap_peak": 2196,
+        "heap_current": 148,
+        "stack_capacity": 18496,
+        "stack_peak": 6496,
+        "stack_headroom": 12000
+      },
+      "baseline_median_seconds": 0.008957966,
+      "summary": [
+        {
+          "backend": "rust-vectored",
+          "workload": "chain-hashes",
+          "count": 127,
+          "samples": 5,
+          "median_seconds": 0.032292848,
+          "min_seconds": 0.032182188,
+          "max_seconds": 0.032419116,
+          "raw_seconds_per_unit": 0.0002542743937007874,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.0001837392283464567
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "workload": "chain-hashes",
+          "count": 127,
+          "samples": 5,
+          "median_seconds": 0.050231331,
+          "min_seconds": 0.050042384,
+          "max_seconds": 0.050459352,
+          "raw_seconds_per_unit": 0.00039552229133858264,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.00032498712598425195
+        },
+        {
+          "backend": "rust-vectored",
+          "workload": "stateful-root",
+          "count": 1,
+          "samples": 5,
+          "median_seconds": 0.199366207,
+          "min_seconds": 0.199064245,
+          "max_seconds": 0.199524606,
+          "raw_seconds_per_unit": 0.199366207,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.19040824099999998
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "workload": "stateful-root",
+          "count": 1,
+          "samples": 5,
+          "median_seconds": 0.355242954,
+          "min_seconds": 0.349221724,
+          "max_seconds": 0.355588048,
+          "raw_seconds_per_unit": 0.355242954,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.346284988
+        }
+      ],
+      "passed": true
+    },
+    "four": {
+      "schema": 1,
+      "backend": "physical Gen5",
+      "hardware_acceptance": false,
+      "fixture_seed": "4242424242424242424242424242424242424242424242424242424242424242",
+      "samples_per_case": 5,
+      "expected_elf_sha256": "6492509e865095ab000165119c199b2275922f3753491c2a95092d433daa1f70",
+      "recorder_sha256": "4421b78200f2884f646513b1b73e8404dd1cadeffc8242488c40282cedc291b5",
+      "note": "Public fixtures only; no wallet derivation or NVM. Host timings include USB and durable logging.",
+      "identity": {
+        "version": "0.2.0",
+        "opt_level": "2",
+        "source_sha256": "d6a79ae93ff562e627ad99a9140496448695c6ba3cade802e45ea16369b6595e",
+        "modes": [
+          "rust-vectored",
+          "ledger-vectored",
+          "ledger-packed",
+          "rust-packed",
+          "keccak-rust-vectored"
+        ],
+        "max_hashes": 4096,
+        "max_leaves": 16
+      },
+      "memory_before": {
+        "heap_capacity": 20480,
+        "heap_peak": 2196,
+        "heap_current": 148,
+        "stack_capacity": 18496,
+        "stack_peak": 6496,
+        "stack_headroom": 12000
+      },
+      "samples": [
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "chain-hashes",
+          "count": 0,
+          "hash_calls": 0,
+          "event_polls": 0,
+          "seconds": 0.008954142,
+          "digest": "4242424242424242424242424242424242424242424242424242424242424242",
+          "phase": "baseline",
+          "sample": 0
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "chain-hashes",
+          "count": 0,
+          "hash_calls": 0,
+          "event_polls": 0,
+          "seconds": 0.009203022,
+          "digest": "4242424242424242424242424242424242424242424242424242424242424242",
+          "phase": "baseline",
+          "sample": 1
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "chain-hashes",
+          "count": 0,
+          "hash_calls": 0,
+          "event_polls": 0,
+          "seconds": 0.01048258,
+          "digest": "4242424242424242424242424242424242424242424242424242424242424242",
+          "phase": "baseline",
+          "sample": 2
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "chain-hashes",
+          "count": 0,
+          "hash_calls": 0,
+          "event_polls": 0,
+          "seconds": 0.009369758,
+          "digest": "4242424242424242424242424242424242424242424242424242424242424242",
+          "phase": "baseline",
+          "sample": 3
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "chain-hashes",
+          "count": 0,
+          "hash_calls": 0,
+          "event_polls": 0,
+          "seconds": 0.010424661,
+          "digest": "4242424242424242424242424242424242424242424242424242424242424242",
+          "phase": "baseline",
+          "sample": 4
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "chain-hashes",
+          "count": 127,
+          "hash_calls": 127,
+          "event_polls": 0,
+          "seconds": 0.032131665,
+          "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+          "phase": "warmup",
+          "sample": -1
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "algorithm": "keccak256",
+          "workload": "chain-hashes",
+          "count": 127,
+          "hash_calls": 127,
+          "event_polls": 0,
+          "seconds": 0.050756344,
+          "digest": "5af3c66f097f207be9f031b720aaa6e98e68cc7355492b52a6c4c05ca64a736e",
+          "phase": "warmup",
+          "sample": -1
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "chain-hashes",
+          "count": 127,
+          "hash_calls": 127,
+          "event_polls": 0,
+          "seconds": 0.032268363,
+          "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+          "phase": "measured",
+          "sample": 0
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "algorithm": "keccak256",
+          "workload": "chain-hashes",
+          "count": 127,
+          "hash_calls": 127,
+          "event_polls": 0,
+          "seconds": 0.049093421,
+          "digest": "5af3c66f097f207be9f031b720aaa6e98e68cc7355492b52a6c4c05ca64a736e",
+          "phase": "measured",
+          "sample": 0
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "algorithm": "keccak256",
+          "workload": "chain-hashes",
+          "count": 127,
+          "hash_calls": 127,
+          "event_polls": 0,
+          "seconds": 0.050301875,
+          "digest": "5af3c66f097f207be9f031b720aaa6e98e68cc7355492b52a6c4c05ca64a736e",
+          "phase": "measured",
+          "sample": 1
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "chain-hashes",
+          "count": 127,
+          "hash_calls": 127,
+          "event_polls": 0,
+          "seconds": 0.032165329,
+          "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+          "phase": "measured",
+          "sample": 1
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "chain-hashes",
+          "count": 127,
+          "hash_calls": 127,
+          "event_polls": 0,
+          "seconds": 0.03219259,
+          "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+          "phase": "measured",
+          "sample": 2
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "algorithm": "keccak256",
+          "workload": "chain-hashes",
+          "count": 127,
+          "hash_calls": 127,
+          "event_polls": 0,
+          "seconds": 0.05050586,
+          "digest": "5af3c66f097f207be9f031b720aaa6e98e68cc7355492b52a6c4c05ca64a736e",
+          "phase": "measured",
+          "sample": 2
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "algorithm": "keccak256",
+          "workload": "chain-hashes",
+          "count": 127,
+          "hash_calls": 127,
+          "event_polls": 0,
+          "seconds": 0.050220711,
+          "digest": "5af3c66f097f207be9f031b720aaa6e98e68cc7355492b52a6c4c05ca64a736e",
+          "phase": "measured",
+          "sample": 3
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "chain-hashes",
+          "count": 127,
+          "hash_calls": 127,
+          "event_polls": 0,
+          "seconds": 0.032054369,
+          "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+          "phase": "measured",
+          "sample": 3
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "chain-hashes",
+          "count": 127,
+          "hash_calls": 127,
+          "event_polls": 0,
+          "seconds": 0.032168084,
+          "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+          "phase": "measured",
+          "sample": 4
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "algorithm": "keccak256",
+          "workload": "chain-hashes",
+          "count": 127,
+          "hash_calls": 127,
+          "event_polls": 0,
+          "seconds": 0.050224989,
+          "digest": "5af3c66f097f207be9f031b720aaa6e98e68cc7355492b52a6c4c05ca64a736e",
+          "phase": "measured",
+          "sample": 4
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "stateful-root",
+          "count": 4,
+          "hash_calls": 4107,
+          "event_polls": 4,
+          "seconds": 0.769199726,
+          "digest": "120aa3bafc7725f470915be4ad98d6622cc5807078addd1543d721ca8ddcaf84",
+          "phase": "warmup",
+          "sample": -1
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "algorithm": "keccak256",
+          "workload": "stateful-root",
+          "count": 4,
+          "hash_calls": 4107,
+          "event_polls": 4,
+          "seconds": 1.36734746,
+          "digest": "08403edda4c11af08f6efebdd0fc043bd73804b202fbd5eeb5978b8073abaa4d",
+          "phase": "warmup",
+          "sample": -1
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "stateful-root",
+          "count": 4,
+          "hash_calls": 4107,
+          "event_polls": 4,
+          "seconds": 0.770390843,
+          "digest": "120aa3bafc7725f470915be4ad98d6622cc5807078addd1543d721ca8ddcaf84",
+          "phase": "measured",
+          "sample": 0
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "algorithm": "keccak256",
+          "workload": "stateful-root",
+          "count": 4,
+          "hash_calls": 4107,
+          "event_polls": 4,
+          "seconds": 1.3731269,
+          "digest": "08403edda4c11af08f6efebdd0fc043bd73804b202fbd5eeb5978b8073abaa4d",
+          "phase": "measured",
+          "sample": 0
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "algorithm": "keccak256",
+          "workload": "stateful-root",
+          "count": 4,
+          "hash_calls": 4107,
+          "event_polls": 4,
+          "seconds": 1.366163796,
+          "digest": "08403edda4c11af08f6efebdd0fc043bd73804b202fbd5eeb5978b8073abaa4d",
+          "phase": "measured",
+          "sample": 1
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "stateful-root",
+          "count": 4,
+          "hash_calls": 4107,
+          "event_polls": 4,
+          "seconds": 0.770086475,
+          "digest": "120aa3bafc7725f470915be4ad98d6622cc5807078addd1543d721ca8ddcaf84",
+          "phase": "measured",
+          "sample": 1
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "stateful-root",
+          "count": 4,
+          "hash_calls": 4107,
+          "event_polls": 4,
+          "seconds": 0.770204941,
+          "digest": "120aa3bafc7725f470915be4ad98d6622cc5807078addd1543d721ca8ddcaf84",
+          "phase": "measured",
+          "sample": 2
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "algorithm": "keccak256",
+          "workload": "stateful-root",
+          "count": 4,
+          "hash_calls": 4107,
+          "event_polls": 4,
+          "seconds": 1.367093564,
+          "digest": "08403edda4c11af08f6efebdd0fc043bd73804b202fbd5eeb5978b8073abaa4d",
+          "phase": "measured",
+          "sample": 2
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "algorithm": "keccak256",
+          "workload": "stateful-root",
+          "count": 4,
+          "hash_calls": 4107,
+          "event_polls": 4,
+          "seconds": 1.36731063,
+          "digest": "08403edda4c11af08f6efebdd0fc043bd73804b202fbd5eeb5978b8073abaa4d",
+          "phase": "measured",
+          "sample": 3
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "stateful-root",
+          "count": 4,
+          "hash_calls": 4107,
+          "event_polls": 4,
+          "seconds": 0.769257467,
+          "digest": "120aa3bafc7725f470915be4ad98d6622cc5807078addd1543d721ca8ddcaf84",
+          "phase": "measured",
+          "sample": 3
+        },
+        {
+          "backend": "rust-vectored",
+          "algorithm": "sha256",
+          "workload": "stateful-root",
+          "count": 4,
+          "hash_calls": 4107,
+          "event_polls": 4,
+          "seconds": 0.770271796,
+          "digest": "120aa3bafc7725f470915be4ad98d6622cc5807078addd1543d721ca8ddcaf84",
+          "phase": "measured",
+          "sample": 4
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "algorithm": "keccak256",
+          "workload": "stateful-root",
+          "count": 4,
+          "hash_calls": 4107,
+          "event_polls": 4,
+          "seconds": 1.365974967,
+          "digest": "08403edda4c11af08f6efebdd0fc043bd73804b202fbd5eeb5978b8073abaa4d",
+          "phase": "measured",
+          "sample": 4
+        }
+      ],
+      "memory_after": {
+        "heap_capacity": 20480,
+        "heap_peak": 2196,
+        "heap_current": 148,
+        "stack_capacity": 18496,
+        "stack_peak": 6496,
+        "stack_headroom": 12000
+      },
+      "baseline_median_seconds": 0.009369758,
+      "summary": [
+        {
+          "backend": "rust-vectored",
+          "workload": "chain-hashes",
+          "count": 127,
+          "samples": 5,
+          "median_seconds": 0.032168084,
+          "min_seconds": 0.032054369,
+          "max_seconds": 0.032268363,
+          "raw_seconds_per_unit": 0.000253292,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.0001795143779527559
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "workload": "chain-hashes",
+          "count": 127,
+          "samples": 5,
+          "median_seconds": 0.050224989,
+          "min_seconds": 0.049093421,
+          "max_seconds": 0.05050586,
+          "raw_seconds_per_unit": 0.00039547235433070867,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.0003216947322834646
+        },
+        {
+          "backend": "rust-vectored",
+          "workload": "stateful-root",
+          "count": 4,
+          "samples": 5,
+          "median_seconds": 0.770204941,
+          "min_seconds": 0.769257467,
+          "max_seconds": 0.770390843,
+          "raw_seconds_per_unit": 0.19255123525,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.19020879575000002
+        },
+        {
+          "backend": "keccak-rust-vectored",
+          "workload": "stateful-root",
+          "count": 4,
+          "samples": 5,
+          "median_seconds": 1.367093564,
+          "min_seconds": 1.365974967,
+          "max_seconds": 1.3731269,
+          "raw_seconds_per_unit": 0.341773391,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.33943095149999997
+        }
+      ],
+      "passed": true
+    }
+  }
+}

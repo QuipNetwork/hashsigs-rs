@@ -1,0 +1,1365 @@
+{
+  "schema": 1,
+  "date": "2026-11-12",
+  "device": "Ledger Nano Gen5",
+  "ledger_os": "1.1.1",
+  "mcu": "8.1.2",
+  "bootloader": "7.1.2",
+  "metadata": {
+    "created_utc": "2026-11-12T14:17:34.497003+00:00",
+    "source_base": "98fe4c0069aceff011508aa395ff15554f72b176",
+    "base_image": "sha256:33253d3db1dade541306fc70da8e4faddaa3713f3795c6823f35e68ff90b1a5b",
+    "benchmark_image": "sha256:28d4d4f8e008dc13c95300a8c84894fa0c5a2a864fcd304db1dcb9380c515b29",
+    "source_archive_sha256": "6258bf3b1543067cc5040612f3b051f7ebbcf8eba5e5934e50b5dcaea58b04fd",
+    "sample_policy": {
+      "samples_per_case": 5,
+      "warmups_per_case": 1,
+      "hashes_per_request": 2048,
+      "leaves_per_request": 4,
+      "baseline_samples": 5
+    },
+    "artifacts": {
+      "z": {
+        "elf_sha256": "06d3fc1feb3412ecb07c88b15d6fd8ae78f9070ef39e4c1bcbcb20d2e0260997",
+        "install_sha256": "aa5ddf26ad75f87863e2a1a55c7009552c0f2df960ca50d643d93142d3f17480"
+      },
+      "2": {
+        "elf_sha256": "363266c6aeb35cd228778b37ebd24dca9f0214d64e2f4a3ea996b70e061db9e4",
+        "install_sha256": "0bdea9b38f832521c529ccf440a759b08cbe4868316f6e3e1dda66d59a422885"
+      },
+      "3": {
+        "elf_sha256": "b34e66f324d32060165be2883947cf40b07275ac4c103afbe77b73c9463874ac",
+        "install_sha256": "d34fe8323b460d5b9cab534b1897e2d46f886d61bc49c2e0887ba337084875e0"
+      }
+    },
+    "additional_short_policy": {
+      "samples_per_case": 5,
+      "warmups_per_case": 1,
+      "hashes_per_request": 127,
+      "leaves_per_request": 1,
+      "baseline_samples": 5,
+      "reason": "Isolate short hashing below the 128-hash event-poll interval and directly measure one stateful leaf."
+    }
+  },
+  "reports": [
+    {
+      "opt_level": "z",
+      "batch": "physical",
+      "raw_report": "z/physical.json",
+      "raw_report_sha256": "12df996c985592ec726ef7131fea7601ed31a0417f54123c6c82516402d3607b",
+      "events_sha256": "78b2626546bc9f6571b7449d864f44aca7378f93dfe9d6338af7d0bea765839e",
+      "started_utc": "2026-11-12T14:21:17.267319+00:00",
+      "closed_utc": "2026-11-12T14:22:48.363831+00:00",
+      "memory_after": {
+        "heap_capacity": 20480,
+        "heap_peak": 2196,
+        "heap_current": 148,
+        "stack_capacity": 18492,
+        "stack_peak": 6240,
+        "stack_headroom": 12252
+      },
+      "baseline_seconds": [
+        0.00887619,
+        0.008639552,
+        0.014426264,
+        0.009223225,
+        0.009386574
+      ],
+      "cases": [
+        {
+          "backend": "rust-vectored",
+          "workload": "chain-hashes",
+          "count": 2048,
+          "samples": 5,
+          "median_seconds": 1.556960998,
+          "min_seconds": 1.454142937,
+          "max_seconds": 1.577000672,
+          "raw_seconds_per_unit": 0.0007602348623046875,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.0007557313344726563,
+          "measured_seconds": [
+            1.454142937,
+            1.556985719,
+            1.509949768,
+            1.556960998,
+            1.577000672
+          ],
+          "warmup_seconds": [
+            1.475139811
+          ],
+          "digest": "620a2888854dd9421b8d00dc857ef02e58866d80a0ed7ca4fa32c57c6f39d3fa",
+          "hash_calls": 2048,
+          "event_polls": 16
+        },
+        {
+          "backend": "ledger-vectored",
+          "workload": "chain-hashes",
+          "count": 2048,
+          "samples": 5,
+          "median_seconds": 1.647115806,
+          "min_seconds": 1.642246155,
+          "max_seconds": 1.649184468,
+          "raw_seconds_per_unit": 0.0008042557646484375,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.0007997522368164063,
+          "measured_seconds": [
+            1.647115806,
+            1.648421735,
+            1.642246155,
+            1.649184468,
+            1.64488456
+          ],
+          "warmup_seconds": [
+            1.644134953
+          ],
+          "digest": "620a2888854dd9421b8d00dc857ef02e58866d80a0ed7ca4fa32c57c6f39d3fa",
+          "hash_calls": 2048,
+          "event_polls": 16
+        },
+        {
+          "backend": "ledger-packed",
+          "workload": "chain-hashes",
+          "count": 2048,
+          "samples": 5,
+          "median_seconds": 1.660349308,
+          "min_seconds": 1.658189282,
+          "max_seconds": 1.664349442,
+          "raw_seconds_per_unit": 0.000810717435546875,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.0008062139077148438,
+          "measured_seconds": [
+            1.658189282,
+            1.664349442,
+            1.664216756,
+            1.660349308,
+            1.659656975
+          ],
+          "warmup_seconds": [
+            1.667331444
+          ],
+          "digest": "620a2888854dd9421b8d00dc857ef02e58866d80a0ed7ca4fa32c57c6f39d3fa",
+          "hash_calls": 2048,
+          "event_polls": 16
+        },
+        {
+          "backend": "rust-packed",
+          "workload": "chain-hashes",
+          "count": 2048,
+          "samples": 5,
+          "median_seconds": 1.497260867,
+          "min_seconds": 1.464032843,
+          "max_seconds": 1.573203494,
+          "raw_seconds_per_unit": 0.0007310844077148438,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.0007265808798828126,
+          "measured_seconds": [
+            1.573203494,
+            1.567070132,
+            1.497260867,
+            1.47312522,
+            1.464032843
+          ],
+          "warmup_seconds": [
+            1.568016031
+          ],
+          "digest": "620a2888854dd9421b8d00dc857ef02e58866d80a0ed7ca4fa32c57c6f39d3fa",
+          "hash_calls": 2048,
+          "event_polls": 16
+        },
+        {
+          "backend": "rust-vectored",
+          "workload": "stateful-root",
+          "count": 4,
+          "samples": 5,
+          "median_seconds": 1.079145757,
+          "min_seconds": 1.07420168,
+          "max_seconds": 1.080279038,
+          "raw_seconds_per_unit": 0.26978643925,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.267480633,
+          "measured_seconds": [
+            1.080268952,
+            1.079011007,
+            1.07420168,
+            1.080279038,
+            1.079145757
+          ],
+          "warmup_seconds": [
+            1.080620486
+          ],
+          "digest": "120aa3bafc7725f470915be4ad98d6622cc5807078addd1543d721ca8ddcaf84",
+          "hash_calls": 4107,
+          "event_polls": 4
+        },
+        {
+          "backend": "ledger-vectored",
+          "workload": "stateful-root",
+          "count": 4,
+          "samples": 5,
+          "median_seconds": 3.277192253,
+          "min_seconds": 3.271106987,
+          "max_seconds": 3.278358448,
+          "raw_seconds_per_unit": 0.81929806325,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.816992257,
+          "measured_seconds": [
+            3.27813321,
+            3.277192253,
+            3.278358448,
+            3.271397975,
+            3.271106987
+          ],
+          "warmup_seconds": [
+            3.272174321
+          ],
+          "digest": "120aa3bafc7725f470915be4ad98d6622cc5807078addd1543d721ca8ddcaf84",
+          "hash_calls": 4107,
+          "event_polls": 4
+        },
+        {
+          "backend": "ledger-packed",
+          "workload": "stateful-root",
+          "count": 4,
+          "samples": 5,
+          "median_seconds": 3.313265191,
+          "min_seconds": 3.307818023,
+          "max_seconds": 3.321297757,
+          "raw_seconds_per_unit": 0.82831629775,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.8260104915,
+          "measured_seconds": [
+            3.314140004,
+            3.307818023,
+            3.321297757,
+            3.307863267,
+            3.313265191
+          ],
+          "warmup_seconds": [
+            3.307219499
+          ],
+          "digest": "120aa3bafc7725f470915be4ad98d6622cc5807078addd1543d721ca8ddcaf84",
+          "hash_calls": 4107,
+          "event_polls": 4
+        },
+        {
+          "backend": "rust-packed",
+          "workload": "stateful-root",
+          "count": 4,
+          "samples": 5,
+          "median_seconds": 1.08522174,
+          "min_seconds": 1.079122664,
+          "max_seconds": 1.086243052,
+          "raw_seconds_per_unit": 0.271305435,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.26899962875,
+          "measured_seconds": [
+            1.079122664,
+            1.086243052,
+            1.08522174,
+            1.080035452,
+            1.085387138
+          ],
+          "warmup_seconds": [
+            1.085866832
+          ],
+          "digest": "120aa3bafc7725f470915be4ad98d6622cc5807078addd1543d721ca8ddcaf84",
+          "hash_calls": 4107,
+          "event_polls": 4
+        }
+      ]
+    },
+    {
+      "opt_level": "z",
+      "batch": "short",
+      "raw_report": "z/short.json",
+      "raw_report_sha256": "214ccac542db60abf4611fe54131db9964e597178b72924c14df8283b3b57964",
+      "events_sha256": "949f1c8af2bba2c5bab224ce009ecfc3ebadbc2cae96749433340191d3e80e49",
+      "started_utc": "2026-11-12T14:23:21.650222+00:00",
+      "closed_utc": "2026-11-12T14:23:37.320367+00:00",
+      "memory_after": {
+        "heap_capacity": 20480,
+        "heap_peak": 2196,
+        "heap_current": 148,
+        "stack_capacity": 18492,
+        "stack_peak": 6240,
+        "stack_headroom": 12252
+      },
+      "baseline_seconds": [
+        0.008856278,
+        0.009485165,
+        0.009291439,
+        0.009299555,
+        0.009280879
+      ],
+      "cases": [
+        {
+          "backend": "rust-vectored",
+          "workload": "chain-hashes",
+          "count": 127,
+          "samples": 5,
+          "median_seconds": 0.04132311,
+          "min_seconds": 0.040978059,
+          "max_seconds": 0.041512528,
+          "raw_seconds_per_unit": 0.0003253788188976378,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.0002522178818897638,
+          "measured_seconds": [
+            0.041110198,
+            0.04132311,
+            0.040978059,
+            0.041406648,
+            0.041512528
+          ],
+          "warmup_seconds": [
+            0.041211509
+          ],
+          "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+          "hash_calls": 127,
+          "event_polls": 0
+        },
+        {
+          "backend": "ledger-vectored",
+          "workload": "chain-hashes",
+          "count": 127,
+          "samples": 5,
+          "median_seconds": 0.109250159,
+          "min_seconds": 0.107970102,
+          "max_seconds": 0.109318569,
+          "raw_seconds_per_unit": 0.0008602374724409449,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.0007870765354330709,
+          "measured_seconds": [
+            0.109318569,
+            0.109310543,
+            0.109250159,
+            0.108904156,
+            0.107970102
+          ],
+          "warmup_seconds": [
+            0.10937732
+          ],
+          "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+          "hash_calls": 127,
+          "event_polls": 0
+        },
+        {
+          "backend": "ledger-packed",
+          "workload": "chain-hashes",
+          "count": 127,
+          "samples": 5,
+          "median_seconds": 0.110288671,
+          "min_seconds": 0.110011858,
+          "max_seconds": 0.110615067,
+          "raw_seconds_per_unit": 0.0008684147322834646,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.0007952537952755906,
+          "measured_seconds": [
+            0.110177221,
+            0.110011858,
+            0.110288671,
+            0.110615067,
+            0.110318036
+          ],
+          "warmup_seconds": [
+            0.110174336
+          ],
+          "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+          "hash_calls": 127,
+          "event_polls": 0
+        },
+        {
+          "backend": "rust-packed",
+          "workload": "chain-hashes",
+          "count": 127,
+          "samples": 5,
+          "median_seconds": 0.042393331,
+          "min_seconds": 0.042250231,
+          "max_seconds": 0.042701954,
+          "raw_seconds_per_unit": 0.0003338057559055118,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.0002606448188976378,
+          "measured_seconds": [
+            0.0425882,
+            0.042393331,
+            0.042701954,
+            0.042250231,
+            0.042277031
+          ],
+          "warmup_seconds": [
+            0.042478873
+          ],
+          "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+          "hash_calls": 127,
+          "event_polls": 0
+        },
+        {
+          "backend": "rust-vectored",
+          "workload": "stateful-root",
+          "count": 1,
+          "samples": 5,
+          "median_seconds": 0.276994819,
+          "min_seconds": 0.276216074,
+          "max_seconds": 0.277315689,
+          "raw_seconds_per_unit": 0.276994819,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.26770338,
+          "measured_seconds": [
+            0.276994819,
+            0.276216074,
+            0.277278861,
+            0.277315689,
+            0.276905293
+          ],
+          "warmup_seconds": [
+            0.27778819
+          ],
+          "digest": "9846ea5bb87b77dea4d92ea9f71f3181c8363a1165c4d444785ab02be5ccbffb",
+          "hash_calls": 1029,
+          "event_polls": 1
+        },
+        {
+          "backend": "ledger-vectored",
+          "workload": "stateful-root",
+          "count": 1,
+          "samples": 5,
+          "median_seconds": 0.833353176,
+          "min_seconds": 0.832225619,
+          "max_seconds": 0.833470942,
+          "raw_seconds_per_unit": 0.833353176,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.8240617370000001,
+          "measured_seconds": [
+            0.833470942,
+            0.833182803,
+            0.833353176,
+            0.833450436,
+            0.832225619
+          ],
+          "warmup_seconds": [
+            0.826566597
+          ],
+          "digest": "9846ea5bb87b77dea4d92ea9f71f3181c8363a1165c4d444785ab02be5ccbffb",
+          "hash_calls": 1029,
+          "event_polls": 1
+        },
+        {
+          "backend": "ledger-packed",
+          "workload": "stateful-root",
+          "count": 1,
+          "samples": 5,
+          "median_seconds": 0.84217837,
+          "min_seconds": 0.841981867,
+          "max_seconds": 0.842446799,
+          "raw_seconds_per_unit": 0.84217837,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.832886931,
+          "measured_seconds": [
+            0.842072557,
+            0.842446799,
+            0.841981867,
+            0.84217837,
+            0.842217478
+          ],
+          "warmup_seconds": [
+            0.842371587
+          ],
+          "digest": "9846ea5bb87b77dea4d92ea9f71f3181c8363a1165c4d444785ab02be5ccbffb",
+          "hash_calls": 1029,
+          "event_polls": 1
+        },
+        {
+          "backend": "rust-packed",
+          "workload": "stateful-root",
+          "count": 1,
+          "samples": 5,
+          "median_seconds": 0.278178971,
+          "min_seconds": 0.277384531,
+          "max_seconds": 0.278278194,
+          "raw_seconds_per_unit": 0.278178971,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.268887532,
+          "measured_seconds": [
+            0.278200394,
+            0.27782826,
+            0.277384531,
+            0.278178971,
+            0.278278194
+          ],
+          "warmup_seconds": [
+            0.277971123
+          ],
+          "digest": "9846ea5bb87b77dea4d92ea9f71f3181c8363a1165c4d444785ab02be5ccbffb",
+          "hash_calls": 1029,
+          "event_polls": 1
+        }
+      ]
+    },
+    {
+      "opt_level": "2",
+      "batch": "physical",
+      "raw_report": "2/physical.json",
+      "raw_report_sha256": "c35fd5330e998587a3f1b9f8d2f780a24131b132d7174351df4ea4766d516a66",
+      "events_sha256": "80a866b1426f14af8a7f62553f272a28fcc005cf9d3ae0ead0787b3cb74caa7e",
+      "started_utc": "2026-11-12T14:34:39.768620+00:00",
+      "closed_utc": "2026-11-12T14:36:06.027525+00:00",
+      "memory_after": {
+        "heap_capacity": 20480,
+        "heap_peak": 2196,
+        "heap_current": 148,
+        "stack_capacity": 18496,
+        "stack_peak": 5976,
+        "stack_headroom": 12520
+      },
+      "baseline_seconds": [
+        0.009060003,
+        0.009297693,
+        0.009075242,
+        0.009477062,
+        0.009275892
+      ],
+      "cases": [
+        {
+          "backend": "rust-vectored",
+          "workload": "chain-hashes",
+          "count": 2048,
+          "samples": 5,
+          "median_seconds": 1.531025536,
+          "min_seconds": 1.472867253,
+          "max_seconds": 1.557378491,
+          "raw_seconds_per_unit": 0.0007475710625,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.000743041818359375,
+          "measured_seconds": [
+            1.556205045,
+            1.472867253,
+            1.531025536,
+            1.557378491,
+            1.525692525
+          ],
+          "warmup_seconds": [
+            1.542813169
+          ],
+          "digest": "620a2888854dd9421b8d00dc857ef02e58866d80a0ed7ca4fa32c57c6f39d3fa",
+          "hash_calls": 2048,
+          "event_polls": 16
+        },
+        {
+          "backend": "ledger-vectored",
+          "workload": "chain-hashes",
+          "count": 2048,
+          "samples": 5,
+          "median_seconds": 1.616286226,
+          "min_seconds": 1.612425002,
+          "max_seconds": 1.631144472,
+          "raw_seconds_per_unit": 0.0007892022587890625,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.0007846730146484375,
+          "measured_seconds": [
+            1.612425002,
+            1.631144472,
+            1.616286226,
+            1.614954319,
+            1.619450697
+          ],
+          "warmup_seconds": [
+            1.622852611
+          ],
+          "digest": "620a2888854dd9421b8d00dc857ef02e58866d80a0ed7ca4fa32c57c6f39d3fa",
+          "hash_calls": 2048,
+          "event_polls": 16
+        },
+        {
+          "backend": "ledger-packed",
+          "workload": "chain-hashes",
+          "count": 2048,
+          "samples": 5,
+          "median_seconds": 1.631309989,
+          "min_seconds": 1.63095701,
+          "max_seconds": 1.632247332,
+          "raw_seconds_per_unit": 0.0007965380805664063,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.0007920088364257813,
+          "measured_seconds": [
+            1.63095701,
+            1.631160666,
+            1.632247332,
+            1.631976748,
+            1.631309989
+          ],
+          "warmup_seconds": [
+            1.63112699
+          ],
+          "digest": "620a2888854dd9421b8d00dc857ef02e58866d80a0ed7ca4fa32c57c6f39d3fa",
+          "hash_calls": 2048,
+          "event_polls": 16
+        },
+        {
+          "backend": "rust-packed",
+          "workload": "chain-hashes",
+          "count": 2048,
+          "samples": 5,
+          "median_seconds": 1.513209986,
+          "min_seconds": 1.488148576,
+          "max_seconds": 1.533845057,
+          "raw_seconds_per_unit": 0.0007388720634765624,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.0007343428193359374,
+          "measured_seconds": [
+            1.533845057,
+            1.513209986,
+            1.488148576,
+            1.498097846,
+            1.528305054
+          ],
+          "warmup_seconds": [
+            1.528213745
+          ],
+          "digest": "620a2888854dd9421b8d00dc857ef02e58866d80a0ed7ca4fa32c57c6f39d3fa",
+          "hash_calls": 2048,
+          "event_polls": 16
+        },
+        {
+          "backend": "rust-vectored",
+          "workload": "stateful-root",
+          "count": 4,
+          "samples": 5,
+          "median_seconds": 0.769046408,
+          "min_seconds": 0.763244374,
+          "max_seconds": 0.770278241,
+          "raw_seconds_per_unit": 0.192261602,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.189942629,
+          "measured_seconds": [
+            0.769334116,
+            0.768984015,
+            0.770278241,
+            0.763244374,
+            0.769046408
+          ],
+          "warmup_seconds": [
+            0.769270003
+          ],
+          "digest": "120aa3bafc7725f470915be4ad98d6622cc5807078addd1543d721ca8ddcaf84",
+          "hash_calls": 4107,
+          "event_polls": 4
+        },
+        {
+          "backend": "ledger-vectored",
+          "workload": "stateful-root",
+          "count": 4,
+          "samples": 5,
+          "median_seconds": 3.206108624,
+          "min_seconds": 3.205202361,
+          "max_seconds": 3.208244874,
+          "raw_seconds_per_unit": 0.801527156,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.7992081830000001,
+          "measured_seconds": [
+            3.208244874,
+            3.20646617,
+            3.205298601,
+            3.205202361,
+            3.206108624
+          ],
+          "warmup_seconds": [
+            3.205310057
+          ],
+          "digest": "120aa3bafc7725f470915be4ad98d6622cc5807078addd1543d721ca8ddcaf84",
+          "hash_calls": 4107,
+          "event_polls": 4
+        },
+        {
+          "backend": "ledger-packed",
+          "workload": "stateful-root",
+          "count": 4,
+          "samples": 5,
+          "median_seconds": 3.24142411,
+          "min_seconds": 3.234111169,
+          "max_seconds": 3.242660652,
+          "raw_seconds_per_unit": 0.8103560275,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.8080370545000001,
+          "measured_seconds": [
+            3.241112763,
+            3.242660652,
+            3.24239037,
+            3.234111169,
+            3.24142411
+          ],
+          "warmup_seconds": [
+            3.241102921
+          ],
+          "digest": "120aa3bafc7725f470915be4ad98d6622cc5807078addd1543d721ca8ddcaf84",
+          "hash_calls": 4107,
+          "event_polls": 4
+        },
+        {
+          "backend": "rust-packed",
+          "workload": "stateful-root",
+          "count": 4,
+          "samples": 5,
+          "median_seconds": 0.785185486,
+          "min_seconds": 0.779188363,
+          "max_seconds": 0.789074333,
+          "raw_seconds_per_unit": 0.1962963715,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.1939773985,
+          "measured_seconds": [
+            0.779204186,
+            0.779188363,
+            0.785185486,
+            0.785219248,
+            0.789074333
+          ],
+          "warmup_seconds": [
+            0.780096372
+          ],
+          "digest": "120aa3bafc7725f470915be4ad98d6622cc5807078addd1543d721ca8ddcaf84",
+          "hash_calls": 4107,
+          "event_polls": 4
+        }
+      ]
+    },
+    {
+      "opt_level": "2",
+      "batch": "short",
+      "raw_report": "2/short.json",
+      "raw_report_sha256": "f90ca8a2982a68dbab9979c56d0e217d5b6220ec93d32a890f43d51488e8c6d9",
+      "events_sha256": "0fef8f88cabfcf1acc59f74dcd2d384e75b0d3f6edeb346f631e52262a3a28fe",
+      "started_utc": "2026-11-12T14:36:06.070000+00:00",
+      "closed_utc": "2026-11-12T14:36:20.483216+00:00",
+      "memory_after": {
+        "heap_capacity": 20480,
+        "heap_peak": 2196,
+        "heap_current": 148,
+        "stack_capacity": 18496,
+        "stack_peak": 5976,
+        "stack_headroom": 12520
+      },
+      "baseline_seconds": [
+        0.008852205,
+        0.009413758,
+        0.009321954,
+        0.008498566,
+        0.008393337
+      ],
+      "cases": [
+        {
+          "backend": "rust-vectored",
+          "workload": "chain-hashes",
+          "count": 127,
+          "samples": 5,
+          "median_seconds": 0.032376735,
+          "min_seconds": 0.032097468,
+          "max_seconds": 0.032683896,
+          "raw_seconds_per_unit": 0.0002549349212598425,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.00018523251968503932,
+          "measured_seconds": [
+            0.032498846,
+            0.032376735,
+            0.032193088,
+            0.032683896,
+            0.032097468
+          ],
+          "warmup_seconds": [
+            0.032438292
+          ],
+          "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+          "hash_calls": 127,
+          "event_polls": 0
+        },
+        {
+          "backend": "ledger-vectored",
+          "workload": "chain-hashes",
+          "count": 127,
+          "samples": 5,
+          "median_seconds": 0.107285837,
+          "min_seconds": 0.107122799,
+          "max_seconds": 0.107406536,
+          "raw_seconds_per_unit": 0.0008447703700787401,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.0007750679685039369,
+          "measured_seconds": [
+            0.107200417,
+            0.107406536,
+            0.107285837,
+            0.107122799,
+            0.107343086
+          ],
+          "warmup_seconds": [
+            0.107272042
+          ],
+          "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+          "hash_calls": 127,
+          "event_polls": 0
+        },
+        {
+          "backend": "ledger-packed",
+          "workload": "chain-hashes",
+          "count": 127,
+          "samples": 5,
+          "median_seconds": 0.108213693,
+          "min_seconds": 0.108092704,
+          "max_seconds": 0.111341249,
+          "raw_seconds_per_unit": 0.0008520763228346456,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.0007823739212598426,
+          "measured_seconds": [
+            0.108213693,
+            0.108092704,
+            0.108196951,
+            0.111341249,
+            0.108279597
+          ],
+          "warmup_seconds": [
+            0.108173839
+          ],
+          "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+          "hash_calls": 127,
+          "event_polls": 0
+        },
+        {
+          "backend": "rust-packed",
+          "workload": "chain-hashes",
+          "count": 127,
+          "samples": 5,
+          "median_seconds": 0.033165567,
+          "min_seconds": 0.033099894,
+          "max_seconds": 0.033427142,
+          "raw_seconds_per_unit": 0.0002611461968503937,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.00019144379527559054,
+          "measured_seconds": [
+            0.033165567,
+            0.033099894,
+            0.033427142,
+            0.033258463,
+            0.033105414
+          ],
+          "warmup_seconds": [
+            0.033185757
+          ],
+          "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+          "hash_calls": 127,
+          "event_polls": 0
+        },
+        {
+          "backend": "rust-vectored",
+          "workload": "stateful-root",
+          "count": 1,
+          "samples": 5,
+          "median_seconds": 0.199392959,
+          "min_seconds": 0.199245886,
+          "max_seconds": 0.200685916,
+          "raw_seconds_per_unit": 0.199392959,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.190540754,
+          "measured_seconds": [
+            0.199392959,
+            0.199286323,
+            0.199245886,
+            0.199432558,
+            0.200685916
+          ],
+          "warmup_seconds": [
+            0.199571809
+          ],
+          "digest": "9846ea5bb87b77dea4d92ea9f71f3181c8363a1165c4d444785ab02be5ccbffb",
+          "hash_calls": 1029,
+          "event_polls": 1
+        },
+        {
+          "backend": "ledger-vectored",
+          "workload": "stateful-root",
+          "count": 1,
+          "samples": 5,
+          "median_seconds": 0.815473688,
+          "min_seconds": 0.815289371,
+          "max_seconds": 0.8180426,
+          "raw_seconds_per_unit": 0.815473688,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.806621483,
+          "measured_seconds": [
+            0.815473688,
+            0.815322454,
+            0.815528078,
+            0.815289371,
+            0.8180426
+          ],
+          "warmup_seconds": [
+            0.815218946
+          ],
+          "digest": "9846ea5bb87b77dea4d92ea9f71f3181c8363a1165c4d444785ab02be5ccbffb",
+          "hash_calls": 1029,
+          "event_polls": 1
+        },
+        {
+          "backend": "ledger-packed",
+          "workload": "stateful-root",
+          "count": 1,
+          "samples": 5,
+          "median_seconds": 0.823364131,
+          "min_seconds": 0.818143395,
+          "max_seconds": 0.824294527,
+          "raw_seconds_per_unit": 0.823364131,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.8145119260000001,
+          "measured_seconds": [
+            0.818143395,
+            0.821978992,
+            0.824294527,
+            0.823364131,
+            0.824215544
+          ],
+          "warmup_seconds": [
+            0.8241517
+          ],
+          "digest": "9846ea5bb87b77dea4d92ea9f71f3181c8363a1165c4d444785ab02be5ccbffb",
+          "hash_calls": 1029,
+          "event_polls": 1
+        },
+        {
+          "backend": "rust-packed",
+          "workload": "stateful-root",
+          "count": 1,
+          "samples": 5,
+          "median_seconds": 0.202815209,
+          "min_seconds": 0.202773817,
+          "max_seconds": 0.203357176,
+          "raw_seconds_per_unit": 0.202815209,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.193963004,
+          "measured_seconds": [
+            0.202783711,
+            0.202815209,
+            0.203310704,
+            0.202773817,
+            0.203357176
+          ],
+          "warmup_seconds": [
+            0.203186485
+          ],
+          "digest": "9846ea5bb87b77dea4d92ea9f71f3181c8363a1165c4d444785ab02be5ccbffb",
+          "hash_calls": 1029,
+          "event_polls": 1
+        }
+      ]
+    },
+    {
+      "opt_level": "3",
+      "batch": "physical",
+      "raw_report": "3/physical.json",
+      "raw_report_sha256": "2f5559431675a3c360fac1babd9ec54a01d73c2b445716320ff7a1ca90a842cc",
+      "events_sha256": "015f535e04b52f3fec989d34f3d9eb62d25522b2894587a4da06518771e31e35",
+      "started_utc": "2026-11-12T14:39:00.990153+00:00",
+      "closed_utc": "2026-11-12T14:40:26.807047+00:00",
+      "memory_after": {
+        "heap_capacity": 20480,
+        "heap_peak": 2196,
+        "heap_current": 148,
+        "stack_capacity": 18496,
+        "stack_peak": 5984,
+        "stack_headroom": 12512
+      },
+      "baseline_seconds": [
+        0.009001019,
+        0.009512286,
+        0.00942436,
+        0.009273965,
+        0.009347615
+      ],
+      "cases": [
+        {
+          "backend": "rust-vectored",
+          "workload": "chain-hashes",
+          "count": 2048,
+          "samples": 5,
+          "median_seconds": 1.525503354,
+          "min_seconds": 1.446875019,
+          "max_seconds": 1.557986092,
+          "raw_seconds_per_unit": 0.0007448746845703125,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.0007403104194335938,
+          "measured_seconds": [
+            1.446875019,
+            1.557986092,
+            1.455195022,
+            1.531281005,
+            1.525503354
+          ],
+          "warmup_seconds": [
+            1.390845351
+          ],
+          "digest": "620a2888854dd9421b8d00dc857ef02e58866d80a0ed7ca4fa32c57c6f39d3fa",
+          "hash_calls": 2048,
+          "event_polls": 16
+        },
+        {
+          "backend": "ledger-vectored",
+          "workload": "chain-hashes",
+          "count": 2048,
+          "samples": 5,
+          "median_seconds": 1.630960911,
+          "min_seconds": 1.612181726,
+          "max_seconds": 1.651032103,
+          "raw_seconds_per_unit": 0.0007963676323242188,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.0007918033671875,
+          "measured_seconds": [
+            1.636014434,
+            1.617342008,
+            1.630960911,
+            1.612181726,
+            1.651032103
+          ],
+          "warmup_seconds": [
+            1.629355083
+          ],
+          "digest": "620a2888854dd9421b8d00dc857ef02e58866d80a0ed7ca4fa32c57c6f39d3fa",
+          "hash_calls": 2048,
+          "event_polls": 16
+        },
+        {
+          "backend": "ledger-packed",
+          "workload": "chain-hashes",
+          "count": 2048,
+          "samples": 5,
+          "median_seconds": 1.6333942,
+          "min_seconds": 1.631911991,
+          "max_seconds": 1.640249681,
+          "raw_seconds_per_unit": 0.00079755576171875,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.0007929914965820312,
+          "measured_seconds": [
+            1.640249681,
+            1.632118979,
+            1.6333942,
+            1.631911991,
+            1.635532397
+          ],
+          "warmup_seconds": [
+            1.63204076
+          ],
+          "digest": "620a2888854dd9421b8d00dc857ef02e58866d80a0ed7ca4fa32c57c6f39d3fa",
+          "hash_calls": 2048,
+          "event_polls": 16
+        },
+        {
+          "backend": "rust-packed",
+          "workload": "chain-hashes",
+          "count": 2048,
+          "samples": 5,
+          "median_seconds": 1.480027784,
+          "min_seconds": 1.403010048,
+          "max_seconds": 1.497933522,
+          "raw_seconds_per_unit": 0.00072266981640625,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.0007181055512695312,
+          "measured_seconds": [
+            1.497933522,
+            1.430179658,
+            1.480027784,
+            1.403010048,
+            1.494977482
+          ],
+          "warmup_seconds": [
+            1.514338978
+          ],
+          "digest": "620a2888854dd9421b8d00dc857ef02e58866d80a0ed7ca4fa32c57c6f39d3fa",
+          "hash_calls": 2048,
+          "event_polls": 16
+        },
+        {
+          "backend": "rust-vectored",
+          "workload": "stateful-root",
+          "count": 4,
+          "samples": 5,
+          "median_seconds": 0.772109571,
+          "min_seconds": 0.766364223,
+          "max_seconds": 0.772442201,
+          "raw_seconds_per_unit": 0.19302739275,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.190690489,
+          "measured_seconds": [
+            0.766364223,
+            0.772442201,
+            0.772109571,
+            0.772133503,
+            0.771923025
+          ],
+          "warmup_seconds": [
+            0.773132732
+          ],
+          "digest": "120aa3bafc7725f470915be4ad98d6622cc5807078addd1543d721ca8ddcaf84",
+          "hash_calls": 4107,
+          "event_polls": 4
+        },
+        {
+          "backend": "ledger-vectored",
+          "workload": "stateful-root",
+          "count": 4,
+          "samples": 5,
+          "median_seconds": 3.208097204,
+          "min_seconds": 3.200965769,
+          "max_seconds": 3.20846656,
+          "raw_seconds_per_unit": 0.802024301,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.79968739725,
+          "measured_seconds": [
+            3.200965769,
+            3.208314009,
+            3.208097204,
+            3.202238725,
+            3.20846656
+          ],
+          "warmup_seconds": [
+            3.208308355
+          ],
+          "digest": "120aa3bafc7725f470915be4ad98d6622cc5807078addd1543d721ca8ddcaf84",
+          "hash_calls": 4107,
+          "event_polls": 4
+        },
+        {
+          "backend": "ledger-packed",
+          "workload": "stateful-root",
+          "count": 4,
+          "samples": 5,
+          "median_seconds": 3.239159491,
+          "min_seconds": 3.236139822,
+          "max_seconds": 3.246205756,
+          "raw_seconds_per_unit": 0.80978987275,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.8074529690000001,
+          "measured_seconds": [
+            3.23639713,
+            3.244694253,
+            3.246205756,
+            3.236139822,
+            3.239159491
+          ],
+          "warmup_seconds": [
+            3.243009075
+          ],
+          "digest": "120aa3bafc7725f470915be4ad98d6622cc5807078addd1543d721ca8ddcaf84",
+          "hash_calls": 4107,
+          "event_polls": 4
+        },
+        {
+          "backend": "rust-packed",
+          "workload": "stateful-root",
+          "count": 4,
+          "samples": 5,
+          "median_seconds": 0.787877507,
+          "min_seconds": 0.781079377,
+          "max_seconds": 0.788643946,
+          "raw_seconds_per_unit": 0.19696937675,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.194632473,
+          "measured_seconds": [
+            0.787877507,
+            0.788643946,
+            0.786977511,
+            0.788112194,
+            0.781079377
+          ],
+          "warmup_seconds": [
+            0.787273066
+          ],
+          "digest": "120aa3bafc7725f470915be4ad98d6622cc5807078addd1543d721ca8ddcaf84",
+          "hash_calls": 4107,
+          "event_polls": 4
+        }
+      ]
+    },
+    {
+      "opt_level": "3",
+      "batch": "short",
+      "raw_report": "3/short.json",
+      "raw_report_sha256": "718143e19665b46039d647ccaa71e808662b977aaea086d0ab4390f530111053",
+      "events_sha256": "cf3bc509e862c2b8c75655415df3309f15da1b6172ab5f2d4799dca8e82a69c8",
+      "started_utc": "2026-11-12T14:40:26.851066+00:00",
+      "closed_utc": "2026-11-12T14:40:41.267553+00:00",
+      "memory_after": {
+        "heap_capacity": 20480,
+        "heap_peak": 2196,
+        "heap_current": 148,
+        "stack_capacity": 18496,
+        "stack_peak": 5984,
+        "stack_headroom": 12512
+      },
+      "baseline_seconds": [
+        0.008867584,
+        0.009299261,
+        0.009494679,
+        0.009361528,
+        0.009198099
+      ],
+      "cases": [
+        {
+          "backend": "rust-vectored",
+          "workload": "chain-hashes",
+          "count": 127,
+          "samples": 5,
+          "median_seconds": 0.032377971,
+          "min_seconds": 0.032252384,
+          "max_seconds": 0.032396516,
+          "raw_seconds_per_unit": 0.0002549446535433071,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.00018172212598425197,
+          "measured_seconds": [
+            0.032377971,
+            0.032252384,
+            0.032396516,
+            0.032386146,
+            0.032288783
+          ],
+          "warmup_seconds": [
+            0.032455077
+          ],
+          "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+          "hash_calls": 127,
+          "event_polls": 0
+        },
+        {
+          "backend": "ledger-vectored",
+          "workload": "chain-hashes",
+          "count": 127,
+          "samples": 5,
+          "median_seconds": 0.10721945,
+          "min_seconds": 0.106372789,
+          "max_seconds": 0.108612623,
+          "raw_seconds_per_unit": 0.0008442476377952756,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.0007710251102362204,
+          "measured_seconds": [
+            0.10691242,
+            0.108612623,
+            0.106372789,
+            0.10721945,
+            0.10839415
+          ],
+          "warmup_seconds": [
+            0.108183553
+          ],
+          "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+          "hash_calls": 127,
+          "event_polls": 0
+        },
+        {
+          "backend": "ledger-packed",
+          "workload": "chain-hashes",
+          "count": 127,
+          "samples": 5,
+          "median_seconds": 0.108305343,
+          "min_seconds": 0.108048157,
+          "max_seconds": 0.108632251,
+          "raw_seconds_per_unit": 0.0008527979763779527,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.0007795754488188976,
+          "measured_seconds": [
+            0.108173203,
+            0.108048157,
+            0.108632251,
+            0.108446559,
+            0.108305343
+          ],
+          "warmup_seconds": [
+            0.108262863
+          ],
+          "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+          "hash_calls": 127,
+          "event_polls": 0
+        },
+        {
+          "backend": "rust-packed",
+          "workload": "chain-hashes",
+          "count": 127,
+          "samples": 5,
+          "median_seconds": 0.033174928,
+          "min_seconds": 0.03297556,
+          "max_seconds": 0.033384474,
+          "raw_seconds_per_unit": 0.000261219905511811,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.0001879973779527559,
+          "measured_seconds": [
+            0.033384474,
+            0.033174928,
+            0.033089857,
+            0.03297556,
+            0.033257103
+          ],
+          "warmup_seconds": [
+            0.033269787
+          ],
+          "digest": "0ed5e141dcdca685cc3e1f895c3096a6cb0d78e2058c4e9009fa38258607826f",
+          "hash_calls": 127,
+          "event_polls": 0
+        },
+        {
+          "backend": "rust-vectored",
+          "workload": "stateful-root",
+          "count": 1,
+          "samples": 5,
+          "median_seconds": 0.200072934,
+          "min_seconds": 0.199092864,
+          "max_seconds": 0.201362364,
+          "raw_seconds_per_unit": 0.200072934,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.190773673,
+          "measured_seconds": [
+            0.200211401,
+            0.199092864,
+            0.201362364,
+            0.199600361,
+            0.200072934
+          ],
+          "warmup_seconds": [
+            0.199794845
+          ],
+          "digest": "9846ea5bb87b77dea4d92ea9f71f3181c8363a1165c4d444785ab02be5ccbffb",
+          "hash_calls": 1029,
+          "event_polls": 1
+        },
+        {
+          "backend": "ledger-vectored",
+          "workload": "stateful-root",
+          "count": 1,
+          "samples": 5,
+          "median_seconds": 0.816134839,
+          "min_seconds": 0.809435268,
+          "max_seconds": 0.819322463,
+          "raw_seconds_per_unit": 0.816134839,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.8068355779999999,
+          "measured_seconds": [
+            0.819322463,
+            0.816195896,
+            0.815918132,
+            0.816134839,
+            0.809435268
+          ],
+          "warmup_seconds": [
+            0.815182181
+          ],
+          "digest": "9846ea5bb87b77dea4d92ea9f71f3181c8363a1165c4d444785ab02be5ccbffb",
+          "hash_calls": 1029,
+          "event_polls": 1
+        },
+        {
+          "backend": "ledger-packed",
+          "workload": "stateful-root",
+          "count": 1,
+          "samples": 5,
+          "median_seconds": 0.823958201,
+          "min_seconds": 0.818240665,
+          "max_seconds": 0.825270019,
+          "raw_seconds_per_unit": 0.823958201,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.8146589399999999,
+          "measured_seconds": [
+            0.818240665,
+            0.825270019,
+            0.825221523,
+            0.819408405,
+            0.823958201
+          ],
+          "warmup_seconds": [
+            0.824476699
+          ],
+          "digest": "9846ea5bb87b77dea4d92ea9f71f3181c8363a1165c4d444785ab02be5ccbffb",
+          "hash_calls": 1029,
+          "event_polls": 1
+        },
+        {
+          "backend": "rust-packed",
+          "workload": "stateful-root",
+          "count": 1,
+          "samples": 5,
+          "median_seconds": 0.204296913,
+          "min_seconds": 0.204157105,
+          "max_seconds": 0.208391628,
+          "raw_seconds_per_unit": 0.204296913,
+          "baseline_adjusted_estimate_seconds_per_unit": 0.194997652,
+          "measured_seconds": [
+            0.204296913,
+            0.204335745,
+            0.204207352,
+            0.204157105,
+            0.208391628
+          ],
+          "warmup_seconds": [
+            0.204081668
+          ],
+          "digest": "9846ea5bb87b77dea4d92ea9f71f3181c8363a1165c4d444785ab02be5ccbffb",
+          "hash_calls": 1029,
+          "event_polls": 1
+        }
+      ]
+    }
+  ],
+  "compiled_source_sha256": "6c45cbda76caec6d5c1f1b841aba3ea8232ee6ad8027d06ad846eed716d100b0",
+  "validated_measurement_count": 318,
+  "measured_samples": 240,
+  "warmups": 48,
+  "baseline_samples": 30,
+  "notes": [
+    "All durations include host/USB/logging/event overhead.",
+    "127-hash batches have no event polls; 2048-hash batches have 16.",
+    "Stateful-root batches include seed derivation and tree combination; not full hybrid keygen.",
+    "No wallet backend or cryptographic parameter was changed."
+  ]
+}

@@ -10,6 +10,12 @@ leaf reservation remain unimplemented. Capabilities are `0x00000003`, never the
 signing bit. Section 8 separates emulator evidence from pending hardware gates.
 The [verification baseline](../README.md) remains regression coverage.
 
+The [cached signing and UI implementation plan](cached-signing-plan.md) adds
+the delivery sequence for public-node caching and on-device controls. It does
+not change this revision's wire/storage contract or enable signing. UI-initiated
+signing needs the explicit spec revision described there; large-budget cache
+transport and streaming require a later protocol version.
+
 The decisions below are fixed for this experiment. Any incompatible derivation,
 storage, or wire change must revise this document and the corresponding version;
 never silently reinterpret an existing key or record. Hardware-dependent

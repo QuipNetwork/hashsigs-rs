@@ -1,0 +1,21 @@
+[package]
+name = "shrincs-native-speed"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+hashsigs-rs = { path = "../../..", default-features = false, features = ["std", "profile-256s", "profile-256s-sha2", "heap-buffers"] }
+sha2 = { version = "=0.10.9", default-features = false }
+sha3 = { version = "=0.10.9", default-features = false }
+serde_json = "=1.0.151"
+hex = "=0.4.3"
+
+[profile.release]
+opt-level = 2
+lto = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("apex_p"))'] }

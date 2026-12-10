@@ -46,6 +46,29 @@ bytes stack headroom** (up from 1,640) and unchanged **2,756-byte peak heap**.
 This passes the diagnostic creation resource target. The normal 0.2.2 app has
 not been physically installed; the broader acceptance gates remain open.
 
+On November 12 the separate [SHRINCS Speed experiment](speed-bench/README.md)
+compared compiler levels and SHA-256 backends using public inputs. Level 2
+reduced the portable four-leaf workload from 1.079 s to 0.769 s; level 3 gave
+no meaningful additional gain, and the SDK hash API was slower. These are
+component measurements, with [results and raw samples](docs/gen5-speed-20261112.md)
+saved separately; the wallet compiler settings and hash backend are unchanged.
+
+The [November 17 SHA-256/Keccak comparison](docs/gen5-keccak-speed-20261117.md)
+adds desktop and Gen5 measurements for the existing `shrincs-256s-keccak`
+profile (Keccak-256, not NIST SHA3-256). At level 2 the Gen5 averaged 193 ms
+per SHA-256 leaf and 342 ms per Keccak leaf. The report includes full-budget
+projections, actual desktop full-key timings, raw samples, and a graph.
+The subsequent [SDK Keccak experiment](docs/gen5-keccak-sdk-20261117.md)
+found the SDK path took 3.87× as long as RustCrypto for the same four-leaf
+workload; packing short preimages did not improve it.
+
+The next implementation is described in the
+[cached signing and on-device controls plan](docs/cached-signing-plan.md):
+public-node caching, durable reservation, a capacity-four signer, and Create
+key / Sign / Public key / Statistics screens, followed by authenticated host
+caches and streamed signatures for larger budgets. This is planned work;
+device signing remains disabled.
+
 ## Build and test
 
 Make and Docker are the host build dependencies. From the `hashsigs-rs` root:
@@ -58,6 +81,7 @@ make -C ledger build
 make -C ledger run
 make -C ledger measure
 make -C ledger test-hw-check
+make -C ledger test-speed-bench
 ```
 
 `test` builds the image, checks Rust formatting, runs the native fixture

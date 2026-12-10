@@ -1,0 +1,10 @@
+**
+!ledger/
+!ledger/speed-bench/
+!ledger/speed-bench/**
+!ledger/host/
+!ledger/host/examples/
+!ledger/host/examples/speed_reference.rs
+**/target/
+**/__pycache__/
+**/.pytest_cache/
