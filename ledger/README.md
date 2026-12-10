@@ -50,6 +50,15 @@ and outputs passed replay analysis. The latest regression passes 151 tests plus
 eight formatting checks. These results supply a recovery-cost baseline, not a
 policy optimum or physical fault validation.
 
+The [paired complete-signer compiler comparison](docs/emulator-compiler-20261210.md)
+uses identical public keys, messages, and signature bytes at release levels
+`z` and `2`. Level `2` reduced measured operation time by 9.9% continuously and
+9.5% with restart, mainly during setup; signing finalization changed by less
+than 0.5% at the paired median. Executable sections grew 30.2%. All 20 measured
+pairs, two excluded warmups, output replay checks, and 16 functional checks
+passed. The report retains the failed initial RNG-configuration pilot separately.
+Runtime-memory measurement is the next step; the ordinary build remains at `z`.
+
 **2026-11-05 incident:** ordinary hardware acceptance is suspended after the operator reported
 a stall and factory reset following a held power button during the separate
 HW Check session. The cause is unresolved; no final original-wallet snapshot

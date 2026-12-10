@@ -19,7 +19,7 @@ from test_wallet import PUBLIC_SEED, PROFILE, ORACLE, approve_creation
 from test_wallet_restart import persistent_backend
 
 ROOT = Path(__file__).resolve().parents[2]
-APP = ROOT / "artifacts/signing-lab.elf"
+APP = Path(os.environ.get("SIGNING_APP", str(ROOT / "artifacts/signing-lab.elf")))
 FAULT_APP = ROOT / "artifacts/signing-faults.elf"
 DEVICE = Devices.get_by_name("apex_p")
 

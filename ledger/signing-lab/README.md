@@ -56,6 +56,7 @@ fresh output directory each time:
 make -C ledger test-exposure BENCH_OUTPUT=/absolute/path/to/new-exposure-run
 make -C ledger bench-signing BENCH_HISTORIES=10 BENCH_OUTPUT=/absolute/path/to/new-timing-run
 make -C ledger test-fault-matrix BENCH_OUTPUT=/absolute/path/to/new-fault-matrix
+make -C ledger bench-compiler COMPILER_PAIRS=10 BENCH_OUTPUT=/absolute/path/to/new-compiler-run
 ```
 
 The exposure campaign records every received chunk in an external, flushed
@@ -90,6 +91,16 @@ elapsed time for setup after automated approval, signing finalization, chunk
 transfer, host verification, and restart. Reservation, signing, self-verification,
 UI events, and transport are not isolated within finalization. No public-node
 cache, stateless path, physical timing, or peak-memory claim is made.
+
+The separate [compiler comparison](../docs/emulator-compiler-20261210.md) builds
+the normal signer at Cargo release levels `z` and `2`, keeping LTO and the other
+settings fixed. Ten matched pairs per schedule use identical public seeds,
+deterministic emulator random streams, messages, and signature bytes. Keys differ
+between pairs; both arms initialize their own NVM. Order is randomized and
+balanced, with two excluded warmup pairs. The source and input protocol are
+frozen before execution. `summarize_compiler.py DIR` rechecks all paired outputs,
+trace histories, timings, and ELF sizes before reporting within-pair changes.
+The ordinary app's compiler configuration is not modified by this experiment.
 
 `summarize.py --exposure DIR --timing DIR --output SUMMARY.json` rechecks raw
 traces and signature files before calculating descriptive statistics. Run it in

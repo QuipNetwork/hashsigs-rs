@@ -22,7 +22,7 @@ def persistent(tmp_path, device, monkeypatch):
         Path(__file__).parents[1] / "app/target/apex_p/release/hashsigs-ledger")
 
 
-def persistent_backend(tmp_path, device, monkeypatch, application):
+def persistent_backend(tmp_path, device, monkeypatch, application, rng_seeds=None):
     """Shared real-process/NVM fixture for the wallet and isolated signing lab."""
     app = tmp_path / "wallet.elf"
     shutil.copyfile(application, app)
@@ -41,13 +41,21 @@ def persistent_backend(tmp_path, device, monkeypatch, application):
         assert len(storage) == 1 and storage[0]["st_size"] == 1024
         marker_offset = storage[0]["st_value"] - rodata["sh_addr"]
 
+    launches = 0
+
     @contextmanager
     def start(seed=PUBLIC_SEED):
+        nonlocal launches
         # The C loader zeros its declared NVM region before loading. Rust has
         # initialized data/PIC tables there, so seed the first image from ELF.
         if not (tmp_path / "main_nvram.bin").exists():
             (tmp_path / "main_nvram.bin").write_bytes(initial)
         args = ["--seed", "hex:" + seed.hex(), "--save-nvram", "--load-nvram"]
+        if rng_seeds is not None:
+            # Public benchmark fixtures only; use a distinct stream after restart.
+            assert launches < len(rng_seeds), "No declared RNG seed for this launch"
+            args += ["--deterministic-rng", str(rng_seeds[launches])]
+        launches += 1
         with SpeculosBackend(app, device, args=args) as backend:
             yield AppClient(backend), backend, TouchNavigator(backend, device)
     return start, tmp_path, marker_offset

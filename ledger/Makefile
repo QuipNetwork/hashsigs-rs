@@ -1,5 +1,8 @@
 DOCKER ?= docker
 IMAGE ?= hashsigs-ledger:local
+COMPILER_IMAGE ?= hashsigs-ledger:compiler
+COMPILER_PAIRS ?= 10
+COMPILER_NAMESPACE ?= $(notdir $(BENCH_OUTPUT))
 SPEED_IMAGE ?= hashsigs-ledger:speed
 LEDGER_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 REPO_DIR := $(abspath $(LEDGER_DIR)/..)
@@ -25,6 +28,7 @@ help:
 	@echo 'make -C ledger test-exposure  Run matched crash/retry controls in the fault emulator'
 	@echo 'make -C ledger test-fault-matrix Run write/export interruptions across all four signing leaves'
 	@echo 'make -C ledger bench-signing  Measure four-signature emulator histories (not hardware timing)'
+	@echo 'make -C ledger bench-compiler Compare paired complete signing histories at Rust levels z and 2'
 	@echo 'make -C ledger measure        Build a separate metrics ELF and measure keygen in Speculos'
 	@echo 'make -C ledger test-nvm-diag   Build and test the separate PUBLIC-fixture storage diagnostic app'
 	@echo 'make -C ledger test-hw-check   Build and test the separate resource/permission app'
@@ -95,6 +99,17 @@ test-fault-matrix: build
 	$(RUN) --mount "type=bind,src=$(BENCH_OUTPUT),dst=/out" \
 		--env FAULT_MATRIX_OUTPUT=/out $(IMAGE) \
 		sh -c 'cp artifacts/signing-lab.elf artifacts/signing-faults.elf /out/ && python -B signing-lab/write_fault_protocol.py /out/protocol.json && python -B -m pytest signing-lab/tests/test_fault_controls.py signing-lab/tests/test_fault_matrix.py --confcutdir=signing-lab -v --timeout=180 "$$@"' sh $(PYTEST_ARGS)
+
+.PHONY: build-compiler bench-compiler
+build-compiler: build
+	$(DOCKER) build --file $(LEDGER_DIR)/signing-lab/compiler.Dockerfile --build-arg BASE_IMAGE=$(IMAGE) --tag $(COMPILER_IMAGE) $(REPO_DIR)
+
+bench-compiler: build-compiler
+	mkdir -p "$(BENCH_OUTPUT)"
+	$(RUN) --mount "type=bind,src=$(BENCH_OUTPUT),dst=/out" \
+		--env COMPILER_BENCH_OUTPUT=/out --env COMPILER_BENCH_PAIRS=$(COMPILER_PAIRS) \
+		--env COMPILER_BENCH_NAMESPACE=$(COMPILER_NAMESPACE) $(COMPILER_IMAGE) \
+		sh -c 'test ! -e /out/protocol.json && test ! -e /out/builds && cp -r /compiler-artifacts /out/builds && python -B signing-lab/write_compiler_protocol.py && python -B -m pytest signing-lab/tests/test_compiler_timing.py --confcutdir=signing-lab -v --timeout=180 "$$@"' sh $(PYTEST_ARGS)
 
 build-hw-check: build
 	mkdir -p $(LEDGER_DIR)/artifacts/hw-check
