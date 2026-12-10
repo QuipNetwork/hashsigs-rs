@@ -16,7 +16,7 @@ path = "../app/src/main.rs"
 default = ["sdk-heap", "emulator-signing"]
 sdk-heap = ["ledger_device_sdk/heap"]
 emulator-signing = []
-signing-faults = ["emulator-signing"]
+signing-faults = ["emulator-signing", "hashsigs-ledger-common/emulator-faults"]
 memory-metrics = ["dep:embedded-alloc", "dep:critical-section"]
 hardware-tests = ["memory-metrics"]
 

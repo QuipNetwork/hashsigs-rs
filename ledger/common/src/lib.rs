@@ -340,7 +340,20 @@ impl Wallet {
         self.reserve_leaf_with_checkpoint(storage, crypto, app_key, |_| Ok(()))
     }
 
-    // Private fault hook: the app exposes neither checkpoints nor counter input.
+    /// Disposable emulator fault builds may halt at existing commit checkpoints.
+    /// This does not change allocation, authentication, or commit semantics.
+    #[cfg(feature = "emulator-faults")]
+    pub fn reserve_leaf_with_fault_hook(
+        &mut self,
+        storage: &mut impl Storage,
+        crypto: &impl Crypto,
+        app_key: &[u8; 32],
+        checkpoint: impl FnMut(u8) -> Result<(), Error>,
+    ) -> Result<ReservedLeaf, Error> {
+        self.reserve_leaf_with_checkpoint(storage, crypto, app_key, checkpoint)
+    }
+
+    // The ordinary wallet exposes neither checkpoints nor counter input.
     #[inline(never)]
     fn reserve_leaf_with_checkpoint(
         &mut self,

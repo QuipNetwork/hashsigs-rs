@@ -6,6 +6,7 @@ REPO_DIR := $(abspath $(LEDGER_DIR)/..)
 USB_DEVICE ?=
 BENCH_SAMPLES ?= 30
 BENCH_WARMUP ?= 5
+BENCH_HISTORIES ?= 10
 BENCH_RUN := $(shell date -u +%Y%m%dT%H%M%SZ)
 BENCH_OUTPUT ?= $(LEDGER_DIR)/artifacts/benchmarks/$(BENCH_RUN)
 WALLET_ARGS ?=
@@ -21,6 +22,9 @@ help:
 	@echo 'make -C ledger check          Check app and host Rust formatting'
 	@echo 'make -C ledger test           Run the Gen5 Speculos suite'
 	@echo 'make -C ledger test-signing   Run the isolated emulator signing and restart suite'
+	@echo 'make -C ledger test-exposure  Run matched crash/retry controls in the fault emulator'
+	@echo 'make -C ledger test-fault-matrix Run write/export interruptions across all four signing leaves'
+	@echo 'make -C ledger bench-signing  Measure four-signature emulator histories (not hardware timing)'
 	@echo 'make -C ledger measure        Build a separate metrics ELF and measure keygen in Speculos'
 	@echo 'make -C ledger test-nvm-diag   Build and test the separate PUBLIC-fixture storage diagnostic app'
 	@echo 'make -C ledger test-hw-check   Build and test the separate resource/permission app'
@@ -70,6 +74,27 @@ test-signing: build
 	mkdir -p $(LEDGER_DIR)/artifacts/signing-lab
 	$(RUN) --mount "type=bind,src=$(LEDGER_DIR)/artifacts/signing-lab,dst=/out" \
 		--env SIGNING_OUTPUT=/out $(IMAGE) sh -c 'cp artifacts/signing-lab.elf artifacts/signing-faults.elf /out/ && python -B -m pytest signing-lab/tests --confcutdir=signing-lab -v --timeout=180 $(PYTEST_ARGS)'
+
+.PHONY: test-exposure
+# Unsafe persistence control is restricted to the fault ELF and public emulator keys.
+test-exposure: build
+	mkdir -p "$(BENCH_OUTPUT)"
+	$(RUN) --mount "type=bind,src=$(BENCH_OUTPUT),dst=/out" \
+		--env EXPOSURE_OUTPUT=/out $(IMAGE) sh -c 'cp artifacts/signing-lab.elf artifacts/signing-faults.elf /out/ && python -B -m pytest signing-lab/tests/test_exposure.py signing-lab/tests/test_exposure_campaign.py --confcutdir=signing-lab -v --timeout=180 $(PYTEST_ARGS)'
+
+.PHONY: bench-signing
+bench-signing: build
+	mkdir -p "$(BENCH_OUTPUT)"
+	$(RUN) --mount "type=bind,src=$(BENCH_OUTPUT),dst=/out" \
+		--env SIGNING_BENCH_OUTPUT=/out --env SIGNING_BENCH_HISTORIES=$(BENCH_HISTORIES) $(IMAGE) \
+		sh -c 'cp artifacts/signing-lab.elf /out/ && python -B -m pytest signing-lab/tests/test_signing_timing.py --confcutdir=signing-lab -v --timeout=180 $(PYTEST_ARGS)'
+
+.PHONY: test-fault-matrix
+test-fault-matrix: build
+	mkdir -p "$(BENCH_OUTPUT)"
+	$(RUN) --mount "type=bind,src=$(BENCH_OUTPUT),dst=/out" \
+		--env FAULT_MATRIX_OUTPUT=/out $(IMAGE) \
+		sh -c 'cp artifacts/signing-lab.elf artifacts/signing-faults.elf /out/ && python -B signing-lab/write_fault_protocol.py /out/protocol.json && python -B -m pytest signing-lab/tests/test_fault_controls.py signing-lab/tests/test_fault_matrix.py --confcutdir=signing-lab -v --timeout=180 "$$@"' sh $(PYTEST_ARGS)
 
 build-hw-check: build
 	mkdir -p $(LEDGER_DIR)/artifacts/hw-check

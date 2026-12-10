@@ -33,6 +33,23 @@ See the [reservation report](docs/leaf-reservation-20261209.md).
 The [emulator signing report](docs/emulator-signing-20261209.md) records the
 subsequent signing integration and 144 passing tests.
 
+**2026-12-10 emulator experiments:** an external exposure checker and matched
+unsafe-control/reservation traces now demonstrate the output-ordering failure
+and the separate authentic-snapshot rollback limitation. Twenty fresh-key
+histories produced 80 independently verified signatures and a small complete
+workload timing baseline. The initial regression passed 149 tests plus eight
+formatting checks. See the [results and reproduction report](docs/emulator-experiments-20261210.md);
+these are emulator results, with physical signing still disabled.
+
+The [expanded all-leaf campaign](docs/emulator-fault-matrix-20261210.md) completed
+330 declared write/export fault cases. Reservation preserved committed
+allocations or locked ambiguous records; partial output too short to identify
+remains unresolved. Incomplete updates could lock all remaining capacity, while
+a committed reservation without complete output cost one position. Saved NVM
+and outputs passed replay analysis. The latest regression passes 151 tests plus
+eight formatting checks. These results supply a recovery-cost baseline, not a
+policy optimum or physical fault validation.
+
 **2026-11-05 incident:** ordinary hardware acceptance is suspended after the operator reported
 a stall and factory reset following a held power button during the separate
 HW Check session. The cause is unresolved; no final original-wallet snapshot

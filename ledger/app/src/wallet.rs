@@ -48,6 +48,87 @@ static mut WALLET_NVM: NVMData<Pages> = NVMData::new(Pages {
 });
 
 struct DeviceStorage;
+
+#[cfg(feature = "signing-faults")]
+#[derive(Clone, Copy)]
+pub enum StorageFault {
+    Stop(u8),
+    Prefix {
+        write: u8,
+        length: usize,
+        fail: bool,
+    },
+}
+
+// Model a prefix write by committing an old/new merged block through the real
+// emulator storage adapter. This is NOT an interruption inside a flash syscall.
+#[cfg(feature = "signing-faults")]
+struct FaultStorage {
+    fault: StorageFault,
+    writes: u8,
+}
+#[cfg(feature = "signing-faults")]
+impl Storage for FaultStorage {
+    fn read(&self, block: Block, out: &mut [u8; RECORD_LEN]) {
+        DeviceStorage.read(block, out);
+    }
+    fn write(&mut self, block: Block, data: &[u8; RECORD_LEN]) -> Result<(), Error> {
+        self.writes += 1;
+        if let StorageFault::Prefix {
+            write,
+            length,
+            fail,
+        } = self.fault
+        {
+            if self.writes == write {
+                let mut merged = Zeroizing::new([0; RECORD_LEN]);
+                DeviceStorage.read(block, &mut merged);
+                merged[..length].copy_from_slice(&data[..length]);
+                DeviceStorage.write(block, &merged)?;
+                return if fail { Err(Error::Storage) } else { Ok(()) };
+            }
+        }
+        DeviceStorage.write(block, data)
+    }
+}
+
+// Deliberately unsafe control, compiled only into the disposable fault ELF.
+// Reservation writes/readbacks go to RAM until the test harness acknowledges
+// exported output with F8. Stopping before F8 models output-before-persistence.
+#[cfg(feature = "signing-faults")]
+struct DeferredStorage {
+    marker: Zeroizing<[u8; RECORD_LEN]>,
+    payload: Zeroizing<[u8; RECORD_LEN]>,
+}
+#[cfg(feature = "signing-faults")]
+impl DeferredStorage {
+    fn snapshot() -> Self {
+        let mut value = Self {
+            marker: Zeroizing::new([0; RECORD_LEN]),
+            payload: Zeroizing::new([0; RECORD_LEN]),
+        };
+        DeviceStorage.read(Block::Marker, &mut value.marker);
+        DeviceStorage.read(Block::Payload, &mut value.payload);
+        value
+    }
+}
+#[cfg(feature = "signing-faults")]
+impl Storage for DeferredStorage {
+    fn read(&self, block: Block, out: &mut [u8; RECORD_LEN]) {
+        out.copy_from_slice(match block {
+            Block::Marker => &self.marker[..],
+            Block::Payload => &self.payload[..],
+        });
+    }
+    fn write(&mut self, block: Block, data: &[u8; RECORD_LEN]) -> Result<(), Error> {
+        match block {
+            Block::Marker => self.marker.copy_from_slice(data),
+            Block::Payload => self.payload.copy_from_slice(data),
+        }
+        Ok(())
+    }
+}
+
 impl DeviceStorage {
     fn address(block: Block) -> *mut u8 {
         // NVMData applies the SDK's RWPI/PIC translation. No reference survives
@@ -84,6 +165,12 @@ pub struct DeviceWallet {
     pub signing: crate::signing::SigningSession,
     #[cfg(feature = "signing-faults")]
     pub stop_after_reservation: bool,
+    #[cfg(feature = "signing-faults")]
+    pub defer_reservation: bool,
+    #[cfg(feature = "signing-faults")]
+    pub storage_fault: Option<StorageFault>,
+    #[cfg(feature = "signing-faults")]
+    deferred: Option<alloc::boxed::Box<DeferredStorage>>,
     #[cfg(feature = "hardware-tests")]
     pub measurement_token: Option<Zeroizing<[u8; 16]>>,
     app_key: Zeroizing<[u8; 32]>,
@@ -108,6 +195,12 @@ impl DeviceWallet {
             signing: crate::signing::SigningSession::new(),
             #[cfg(feature = "signing-faults")]
             stop_after_reservation: false,
+            #[cfg(feature = "signing-faults")]
+            defer_reservation: false,
+            #[cfg(feature = "signing-faults")]
+            storage_fault: None,
+            #[cfg(feature = "signing-faults")]
+            deferred: None,
             #[cfg(feature = "hardware-tests")]
             measurement_token: None,
             app_key,
@@ -268,13 +361,51 @@ impl DeviceWallet {
         use hashsigs_rs::{VerifierInterface, VerifyOutcome};
         crate::signing::SigningSession::check_key(&self.wallet, &request.commitment)?;
         spinner.show("Reserving signing leaf");
+        #[cfg(not(feature = "signing-faults"))]
         let allocation = self
             .wallet
-            .reserve_leaf(&mut DeviceStorage, &DeviceCrypto, &self.app_key)
-            .map_err(|error| match error {
-                Error::Storage => AppSW::StorageFailure,
-                _ => AppSW::Locked,
-            })?;
+            .reserve_leaf(&mut DeviceStorage, &DeviceCrypto, &self.app_key);
+        #[cfg(feature = "signing-faults")]
+        let allocation = if let Some(fault) = self.storage_fault.take() {
+            if self.defer_reservation || self.stop_after_reservation || self.deferred.is_some() {
+                return Err(AppSW::BadState);
+            }
+            let mut storage = FaultStorage { fault, writes: 0 };
+            self.wallet.reserve_leaf_with_fault_hook(
+                &mut storage,
+                &DeviceCrypto,
+                &self.app_key,
+                |stage| {
+                    if matches!(fault, StorageFault::Stop(stop) if stop == stage) {
+                        spinner.show("Storage test stop");
+                        loop {
+                            crate::review::busy_event(comm);
+                        }
+                    }
+                    Ok(())
+                },
+            )
+        } else if core::mem::take(&mut self.defer_reservation) {
+            if self.deferred.is_some() {
+                return Err(AppSW::BadState);
+            }
+            let mut storage = alloc::boxed::Box::new(DeferredStorage::snapshot());
+            let allocation = self
+                .wallet
+                .reserve_leaf(&mut *storage, &DeviceCrypto, &self.app_key);
+            self.deferred = Some(storage);
+            allocation
+        } else {
+            if self.deferred.is_some() {
+                return Err(AppSW::BadState);
+            }
+            self.wallet
+                .reserve_leaf(&mut DeviceStorage, &DeviceCrypto, &self.app_key)
+        };
+        let allocation = allocation.map_err(|error| match error {
+            Error::Storage => AppSW::StorageFailure,
+            _ => AppSW::Locked,
+        })?;
         #[cfg(feature = "signing-faults")]
         if core::mem::take(&mut self.stop_after_reservation) {
             // Disposable emulator-only fault build: no signature is computed.
@@ -298,6 +429,60 @@ impl DeviceWallet {
             return Err(AppSW::InternalError);
         }
         Ok((leaf, envelope))
+    }
+
+    #[cfg(feature = "signing-faults")]
+    pub fn arm_storage_fault(&mut self, data: &[u8]) -> Result<(), AppSW> {
+        if data.len() != 5 {
+            return Err(AppSW::BadData);
+        }
+        let prefix = u16::from_be_bytes([data[2], data[3]]) as usize;
+        let fault = match (data[0], data[1], prefix, data[4]) {
+            (0, stage @ 1..=9, 0, 0) => StorageFault::Stop(stage),
+            (1, write @ 1..=3, length @ 0..=RECORD_LEN, fail @ 0..=1) => StorageFault::Prefix {
+                write,
+                length,
+                fail: fail == 1,
+            },
+            _ => return Err(AppSW::BadData),
+        };
+        if self.storage_fault.is_some()
+            || self.defer_reservation
+            || self.stop_after_reservation
+            || self.deferred.is_some()
+        {
+            return Err(AppSW::BadState);
+        }
+        self.storage_fault = Some(fault);
+        Ok(())
+    }
+
+    /// Test-only acknowledgement AFTER output; never a production API.
+    #[cfg(feature = "signing-faults")]
+    pub fn commit_deferred(&mut self) -> Result<(), AppSW> {
+        let pending = self.deferred.take().ok_or(AppSW::BadState)?;
+        let prior = core::mem::replace(&mut self.wallet, Wallet::locked());
+        let expected = prior.identity().ok_or(AppSW::Locked)?;
+        let mut readback = Zeroizing::new([0; RECORD_LEN]);
+        for (block, data) in [
+            (Block::Marker, &[0; RECORD_LEN]),
+            (Block::Payload, &*pending.payload),
+            (Block::Marker, &*pending.marker),
+        ] {
+            DeviceStorage
+                .write(block, data)
+                .map_err(|_| AppSW::StorageFailure)?;
+            DeviceStorage.read(block, &mut readback);
+            if readback[..] != data[..] {
+                return Err(AppSW::StorageFailure);
+            }
+        }
+        let loaded = Wallet::load(&DeviceStorage, &DeviceCrypto, &self.app_key);
+        if loaded.identity() != Some(expected) {
+            return Err(AppSW::Locked);
+        }
+        self.wallet = loaded;
+        Ok(())
     }
 
     #[cfg(feature = "emulator-signing")]

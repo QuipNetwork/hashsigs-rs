@@ -10,6 +10,8 @@ publish = false
 [features]
 # Public-fixture diagnostics only. Never enable in the wallet application.
 diagnostics = []
+# Checkpoint access for the separate disposable emulator fault build only.
+emulator-faults = []
 
 [[example]]
 name = "diagnostic_records"

@@ -92,7 +92,7 @@ def test_discovery_and_invalid_commands(setup):
     for ins in [0x40, 0x42, 0x43]:
         assert_status(0x6A86, lambda: backend.exchange(cla=CLA, ins=ins, p1=1))
         assert_status(0x6A80, lambda: backend.exchange(cla=CLA, ins=ins, data=b"bad"))
-    for ins in [0x41, 0xf6]:
+    for ins in [0x41, 0xf6, 0xf7, 0xf8, 0xf9]:
         assert_status(0x6D00, lambda: backend.exchange(cla=CLA, ins=ins))
     assert_status(0x6A88, lambda: client.sign_begin(bytes(32), bytes(32)))
 

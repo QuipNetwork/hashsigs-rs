@@ -71,6 +71,12 @@ enum Instruction {
     ReadSignature,
     #[cfg(feature = "signing-faults")]
     StopAfterReservation,
+    #[cfg(feature = "signing-faults")]
+    DeferReservation,
+    #[cfg(feature = "signing-faults")]
+    CommitDeferred,
+    #[cfg(feature = "signing-faults")]
+    ArmStorageFault,
     #[cfg(feature = "hardware-tests")]
     Hardware(hardware::Instruction),
     #[cfg(feature = "memory-metrics")]
@@ -108,6 +114,14 @@ impl TryFrom<ApduHeader> for Instruction {
             (0x40 | 0x42 | 0x43, _, _) => Err(AppSW::WrongP1P2),
             #[cfg(feature = "signing-faults")]
             (0xf6, 0, 0) => Ok(Self::StopAfterReservation),
+            #[cfg(feature = "signing-faults")]
+            (0xf7, 0, 0) => Ok(Self::DeferReservation),
+            #[cfg(feature = "signing-faults")]
+            (0xf8, 0, 0) => Ok(Self::CommitDeferred),
+            #[cfg(feature = "signing-faults")]
+            (0xf9, 0, 0) => Ok(Self::ArmStorageFault),
+            #[cfg(feature = "signing-faults")]
+            (0xf9, _, _) => Err(AppSW::WrongP1P2),
             #[cfg(feature = "hardware-tests")]
             (0xf1..=0xf5, _, _) => hardware::Instruction::try_from(header).map(Self::Hardware),
             #[cfg(feature = "memory-metrics")]
@@ -282,10 +296,45 @@ fn handle_command<'a>(
             if !command.get_data().is_empty() {
                 return Err(AppSW::BadData);
             }
-            if verification.is_active() || wallet.signing.is_active() {
+            if verification.is_active()
+                || wallet.signing.is_active()
+                || wallet.storage_fault.is_some()
+            {
                 return Err(AppSW::BadState);
             }
             wallet.stop_after_reservation = true;
+            Ok(command.into_response())
+        }
+        #[cfg(feature = "signing-faults")]
+        Instruction::DeferReservation => {
+            if !command.get_data().is_empty() {
+                return Err(AppSW::BadData);
+            }
+            if verification.is_active()
+                || wallet.signing.is_active()
+                || wallet.storage_fault.is_some()
+            {
+                return Err(AppSW::BadState);
+            }
+            wallet.defer_reservation = true;
+            Ok(command.into_response())
+        }
+        #[cfg(feature = "signing-faults")]
+        Instruction::CommitDeferred => {
+            // A ready signature and its token are required. The experimental
+            // host sends this only after retaining the exported signature.
+            if wallet.signing.metadata(command.get_data())?.is_none() {
+                return Err(AppSW::BadState);
+            }
+            wallet.commit_deferred()?;
+            Ok(command.into_response())
+        }
+        #[cfg(feature = "signing-faults")]
+        Instruction::ArmStorageFault => {
+            if verification.is_active() || wallet.signing.is_active() {
+                return Err(AppSW::BadState);
+            }
+            wallet.arm_storage_fault(command.get_data())?;
             Ok(command.into_response())
         }
         #[cfg(feature = "hardware-tests")]
@@ -428,6 +477,8 @@ fn handle_command<'a>(
             #[cfg(feature = "signing-faults")]
             {
                 wallet.stop_after_reservation = false;
+                wallet.defer_reservation = false;
+                wallet.storage_fault = None;
             }
             Ok(command.into_response())
         }
