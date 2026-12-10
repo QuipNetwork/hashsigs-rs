@@ -17,6 +17,8 @@ default = ["hardware-tests"]
 hardware-tests = ["memory-metrics"]
 memory-metrics = ["dep:embedded-alloc", "dep:critical-section"]
 sdk-heap = ["ledger_device_sdk/heap"]
+emulator-signing = []
+signing-faults = ["emulator-signing"]
 
 [dependencies]
 hashsigs-rs = { path = "../..", default-features = false, features = ["alloc", "profile-256s-sha2", "heap-buffers"] }

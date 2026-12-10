@@ -15,12 +15,23 @@ approve/reject smoke flow from the Rust boilerplate.
 App **0.2.2, protocol 2** derives an isolated SLIP21 key from the active wallet,
 generates a fresh public generation ID after approval, and stores the complete
 capacity-four hybrid key in authenticated NVM. Both tree roots are computed
-on-device. Key creation never replaces an existing identity. Signing remains
-host-only; the device advertises capabilities `0x00000003`, with signing disabled.
+on-device. Key creation never replaces an existing identity. The ordinary app
+advertises capabilities `0x00000003`, with signing disabled. The separate
+[emulator signing lab](signing-lab/README.md) implements stateful signing with
+capabilities `0x00000007` and an isolated derivation namespace.
 Stateless verification and signing need a separate memory implementation:
 the core ABI decoder creates temporary copies of the much larger stateless
 envelope. Passing these tests is an embedded portability result, not a complete
 hardware-wallet signer or an independent cryptographic audit.
+
+**2026-12-09 reservation layer:** `ledger/common` now provides authenticated,
+fail-closed leaf reservation, backed by a checked forward-only core allocation
+API. Native tests cover interrupted writes and burned allocations. The separate
+emulator signing lab connects this to approval, signing, self-verification, and
+repeatable chunked export. Hardware signing remains gated.
+See the [reservation report](docs/leaf-reservation-20261209.md).
+The [emulator signing report](docs/emulator-signing-20261209.md) records the
+subsequent signing integration and 144 passing tests.
 
 **2026-11-05 incident:** ordinary hardware acceptance is suspended after the operator reported
 a stall and factory reset following a held power button during the separate
@@ -62,12 +73,12 @@ The subsequent [SDK Keccak experiment](docs/gen5-keccak-sdk-20261117.md)
 found the SDK path took 3.87× as long as RustCrypto for the same four-leaf
 workload; packing short preimages did not improve it.
 
-The next implementation is described in the
-[cached signing and on-device controls plan](docs/cached-signing-plan.md):
-public-node caching, durable reservation, a capacity-four signer, and Create
-key / Sign / Public key / Statistics screens, followed by authenticated host
-caches and streamed signatures for larger budgets. This is planned work;
-device signing remains disabled.
+The [cached signing and on-device controls plan](docs/cached-signing-plan.md)
+describes public-node caching and Create key / Sign / Public key / Statistics
+screens, followed by authenticated host caches and streamed signatures for larger
+budgets. Its reservation and uncached capacity-four signing stages are now
+implemented in the emulator lab. Caching and the additional on-device controls
+remain planned; physical-device signing remains disabled.
 
 ## Build and test
 
@@ -81,6 +92,7 @@ make -C ledger build
 make -C ledger run
 make -C ledger measure
 make -C ledger test-hw-check
+make -C ledger test-signing
 make -C ledger test-speed-bench
 ```
 
@@ -559,7 +571,8 @@ The [signer contract](docs/hashsig-spec.md) defines protocol 2,
 SLIP-0021 derivation namespace, authenticated persistent record, leaf reservation,
 and retry behavior for a capacity-four signer. It includes a public KDF check
 vector and initial resource acceptance bounds. Key creation/storage/public
-queries are implemented; signing and durable leaf reservation remain future work.
+queries and durable leaf reservation are implemented. Stateful signing is
+implemented in the separate emulator lab; hardware acceptance remains pending.
 
 1. Finish the physical NVM gate with device/OS-specific ordering, durability,
    and erase-isolation evidence plus failures during writes. The separate

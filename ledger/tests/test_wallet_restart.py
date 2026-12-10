@@ -18,8 +18,14 @@ pytestmark = pytest.mark.emulator_only
 
 @pytest.fixture
 def persistent(tmp_path, device, monkeypatch):
+    return persistent_backend(tmp_path, device, monkeypatch,
+        Path(__file__).parents[1] / "app/target/apex_p/release/hashsigs-ledger")
+
+
+def persistent_backend(tmp_path, device, monkeypatch, application):
+    """Shared real-process/NVM fixture for the wallet and isolated signing lab."""
     app = tmp_path / "wallet.elf"
-    shutil.copyfile(Path(__file__).parents[1] / "app/target/apex_p/release/hashsigs-ledger", app)
+    shutil.copyfile(application, app)
     # The pinned launcher names its file main_nvram.bin in its working directory.
     monkeypatch.chdir(tmp_path)
     with app.open("rb") as source:

@@ -311,6 +311,26 @@ impl ShrincsSigner {
         Self::sign_stateful_raw_at_leaf::<P, NUM_CHAINS>(signing_key, leaf_index, &message)
     }
 
+    /// Cooperative equivalent of the at-leaf adapter. The callback receives no
+    /// secrets and runs every 64 grinding attempts, after chain signing, and
+    /// after each authentication-path leaf. It must not alter signing state.
+    pub fn sign_stateful_adapter_at_leaf_with_progress<P: Profile, const NUM_CHAINS: usize>(
+        signing_key: &Keys,
+        public_key: &PublicKey,
+        leaf_index: u32,
+        hash: [u8; HASH_LEN],
+        mut progress: impl FnMut(),
+    ) -> ShrincsSignerResult<Signature> {
+        let expected = word32(&public_key.public_key_commitment)?;
+        let message = stateful_raw_message_hash::<P>(expected, hash);
+        uxmss::sign_stateful_raw_at_leaf_with_progress::<P, NUM_CHAINS>(
+            signing_key.stateful(),
+            leaf_index,
+            &message,
+            &mut progress,
+        )
+    }
+
     /// Sign a caller hash for the commitment-bound stateless ERC-7913 adapter.
     pub fn sign_stateless_adapter<P: Profile, const NUM_LAYERS: usize>(
         signing_key: &Keys,
