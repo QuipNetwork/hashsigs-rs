@@ -167,4 +167,5 @@ Payloads carrying a 256s stateless signature (~30 KB) need
 unbounded bump allocator (`custom-heap`, default) because the entrypoint
 default is compile-time capped at 32 KiB and ignores the granted frame.
 A 256s signature also exceeds the 1,232-byte transaction MTU. Real
-deployments need account-staged delivery or the 128s profile.
+deployments need account-staged delivery, under the 128s profile too:
+its stateless signature is 5,704 B.

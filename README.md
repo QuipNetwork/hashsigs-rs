@@ -10,8 +10,12 @@ Core Rust hash-signature workspace with:
 - `solana/`: verify-only Solana program, plus an account-wrapper example at
   `solana/examples/shrincs-account/`
 - `ts/`: `@quip.network/hashsigs-wasm`, the npm wrapper for the wasm build
-- `py/`: the Python package scaffold (`hashsigs`). The binding API is under
-  construction
+- `py/`: the Python package (`hashsigs`), installed with `pip install
+  hashsigs` (0.2.1 or later; the 0.0.x releases have no profile modules).
+  Prebuilt wheels cover Linux x86_64 with glibc 2.34 or later only; other
+  platforms build from the sdist, which needs a Rust toolchain (on macOS
+  arm64 the 0.2.1rc9 sdist build failed to link, and 0.2.1 ships the same
+  build script). The binding API is still under construction
 
 This crate is the reference signer: it generates the golden vectors that
 anchor the Solidity verifier in
@@ -39,12 +43,15 @@ graph TD
 ```
 
 A 32-byte `publicKeyCommitment` binds both roots plus the profile identity.
-Only the commitment needs on-chain storage. Callers resupply the full
-164-byte public-key bundle on every verify, and the verifier recomputes and
-checks the commitment. Verification is pure keccak-256 (SHA-256 for scheme
-hashes in the sha2 profile) and grinds nothing. Signer state (nonces,
-used-leaf tracking, budgets) belongs to the integrating account, not the
-verifier.
+Only the commitment needs on-chain storage. On every verify against the
+commitment, the full 164-byte public-key bundle travels with the signature,
+either inside the signature envelope, stateful or stateless (so the stateful
+verifiers `shrincs.verify` and `ShrincsVerifier::verify` take only the 32-byte
+commitment) or as a separate argument where an interface asks for it, and the
+verifier recomputes the commitment from it and checks it. Verification is pure
+keccak-256 (SHA-256 for scheme hashes in the sha2 profile) and grinds nothing.
+Signer state (nonces, used-leaf tracking, budgets) belongs to the integrating
+account, not the verifier.
 
 ### Components
 
@@ -206,7 +213,8 @@ Notes:
   for reference: it stays in the crate only to keep v1 wallets verifiable.
   A 256s stateless signature (~30 KB) exceeds the 1,232-byte transaction MTU
   and also needs `ComputeBudgetInstruction::request_heap_frame`. Real
-  deployments stage the payload in an account or use a 128s profile.
+  deployments stage the payload in an account. A 128s profile does not
+  avoid that: its stateless signature is 5,704 B, still over the MTU.
 - **Stateless sign times** carry `~` because FORS-C signing grinds a counter
   (expected 2^14 tries at 256s, 2^24 at 128s). Each message is a fresh
   geometric draw, so times vary run to run. The table shows means over 3
@@ -379,6 +387,43 @@ use hashsigs_rs::profiles::p128s_q18::Shrincs as Shrincs128sQ18;
 profile module's own alias, such as `hashsigs_rs::profiles::p256s::Shrincs`, to
 pin one profile explicitly.
 
+### Signing and verifying in Rust
+
+Key generation, stateful signing and verification against the build's
+profile:
+
+```rust
+use hashsigs_rs::profiles::selected::{SelectedProfile, NUM_CHAINS, NUM_LAYERS};
+use hashsigs_rs::shrincs::{sign, ShrincsSigner, ShrincsVerifier, VerifierInterface};
+use hashsigs_rs::VerifyOutcome;
+
+// Example only. Fill the seed with 32 bytes from a CSPRNG; the library has no RNG of its own.
+let seed = [0x42u8; 32];
+let (mut keys, public_key) =
+    ShrincsSigner::keygen::<SelectedProfile, NUM_CHAINS, NUM_LAYERS>(&seed, 16)
+        .expect("max_stateful_signatures must be 1..=4096");
+
+// Messages are 32 bytes: hash arbitrary data first and sign the digest.
+let message = [7u8; 32];
+
+// Stateful: consumes one leaf and advances `keys` in place.
+let signature = sign::<SelectedProfile, NUM_CHAINS>(&mut keys, &message)
+    .expect("stateful leaves exhausted, or a very rare WOTS-C grinding failure");
+// Write these 264 bytes to durable storage now, before you use the signature.
+let _persisted: [u8; 264] = keys.to_bytes();
+
+// Verifiers pin only the 32-byte commitment; the signature carries the key.
+let commitment = &public_key.public_key_commitment;
+let verifier = ShrincsVerifier::new();
+assert_eq!(verifier.verify(commitment, &message, &signature), VerifyOutcome::Valid);
+assert_ne!(verifier.verify(commitment, &[8u8; 32], &signature), VerifyOutcome::Valid);
+```
+
+The same persistence rule as the WASM API applies: never sign again from a
+copy of `keys` taken before an earlier `sign` call (see
+[Persisting and importing a SHRINCS key](#persisting-and-importing-a-shrincs-key)
+and [SECURITY.md](SECURITY.md)).
+
 ### Packaging model
 
 Each ecosystem publishes exactly one artifact, and every profile ships inside
@@ -389,7 +434,7 @@ a second dependency:
 |---|---|---|
 | crates.io | `hashsigs-rs` | `use hashsigs_rs::profiles::p128s_q18::Shrincs;` |
 | PyPI | `hashsigs` | `from hashsigs.profiles import p128s_q18` |
-| npm | `@quip.network/hashsigs-wasm` | `import { shrincs } from "@quip.network/hashsigs-wasm/128s-q18"` |
+| npm | `@quip.network/hashsigs-wasm` | `import { loadHashSigs } from "@quip.network/hashsigs-wasm/128s-q18"` |
 
 `bin/packages.sh` is the single source of truth for that set, and
 `bin/tests/test-packages.sh` fails if a listed profile has no cargo feature to
@@ -727,10 +772,23 @@ is exactly `sphincsPlusC.verify(sig, msg, keys.stateless.publicKey)`.
   new key object comes back.
 - once the stateful budget runs out, it throws an `Error` with
   `error.code === "ERR_STATEFUL_LEAVES_EXHAUSTED"`. Call `shrincs.signStateless`
-  for unlimited recovery-path signing past that point, or `shrincs.reset(keys,
-  newSeed)` to start a fresh stateful chain. `reset` requires a new 32-byte
-  seed (no library RNG, same rule as `keygen`), produces a new
-  `publicKeyCommitment`, and leaves `keys.stateless` untouched.
+  for recovery-path signing past that point, within the profile's stateless
+  budget (2^18 or 2^20 signatures; see the profile table), or
+  `shrincs.reset(keys, newSeed)` to start a fresh stateful chain. `reset`
+  requires a new 32-byte seed (no library RNG, same rule as `keygen`),
+  produces a new `publicKeyCommitment`, and leaves `keys.stateless`
+  untouched. If an account rotates keys with a stateful signature, as
+  `ShrincsWallet` does, rotate before this point; see the next paragraph.
+
+`reset` only changes the key you hold. Anything that pins the old commitment,
+such as an account contract, keeps checking signatures against it until you
+install the new one there, which is usually an authorized on-chain action of
+its own. Quip's `ShrincsWallet` (in `ethereum-sdk`), for example, installs a
+new stateful key with the same stateless root through `rotateKey`, which needs
+a stateful signature from the current key, so rotate before the stateful budget
+runs out. After that, `recoverWallet` accepts a stateless signature but
+requires an entirely fresh key bundle, so a key from `reset`, which keeps
+`keys.stateless`, does not qualify there.
 
 Footgun: signing from a copy of `keys` taken before an earlier `sign` call
 reuses a leaf, which breaks the one-time-signature security the scheme
@@ -740,7 +798,11 @@ stateful `sign` call, and never sign again from an older snapshot.
 Two more `shrincs` helpers work with commitments directly:
 `computePublicKeyCommitment(keys)` recomputes the 32-byte commitment `keys`
 currently implies, and `recoverPublicKeyCommitment(signature)` recovers the
-commitment a given `shrincs.sign()` signature implies, like `ecrecover`.
+commitment a given `shrincs.sign()` signature implies. Unlike `ecrecover`, it
+only decodes the public key the signature carries and hashes
+it: it checks neither the signature nor a message. Treat the result as a
+claim: check that it equals a commitment you already trust, and verify the
+signature against that commitment with `shrincs.verify`.
 
 ### Persisting and importing a SHRINCS key
 
@@ -893,9 +955,10 @@ cp /path/to/hashsigs-solidity/test/test_vectors/shrincs_account_wrapper_vectors_
   tests/test_vectors/shrincs_account_wrapper_vectors_256s_sha2.json
 ```
 
-Committed Rust-side cross-check fixtures exist for every profile —
+Committed Rust-side cross-check fixtures exist for four of the six profiles —
 `shrincs-256s-keccak`, `shrincs-256s-sha2`, `shrincs-128s-q18`, and
-`shrincs-128s-q20` — so `tests/solidity_account_vectors.rs` runs on all four.
+`shrincs-128s-q20` — so `tests/solidity_account_vectors.rs` runs on those
+four. The `128s-q18-sha2` and `128s-q20-sha2` profiles have no fixture yet.
 
 Then run the Rust-side cross-check:
 
@@ -964,8 +1027,8 @@ https://www.rust-lang.org/tools/install instead.
 │   │   └── uxmss.rs     # stateful UXMSS half, crate-internal
 │   └── wasm/      # verifier / signer wasm-bindgen surface
 ├── examples/      # bench_table.rs / bench_wots.rs timing probes (README table)
-├── ts/            # @quip.network/hashsigs-wasm (loadShrincsWasm entry)
-├── py/            # Python package scaffold (hashsigs)
+├── ts/            # @quip.network/hashsigs-wasm (loadHashSigs entry per profile)
+├── py/            # Python package (hashsigs)
 ├── solana/        # Solana verify program
 │   └── examples/shrincs-account/  # account-wrapper example program
 └── tests/         # Test vectors and unit tests

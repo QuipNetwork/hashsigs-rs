@@ -110,7 +110,6 @@ Current exported capabilities include:
 Current known gaps:
 
 - no WOTS+-specific wasm bindings yet
-- no published npm package flow yet
 - real wasm-target tests exist, but CI automation for them is still separate
   work
 
