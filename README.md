@@ -397,7 +397,7 @@ use hashsigs_rs::profiles::selected::{SelectedProfile, NUM_CHAINS, NUM_LAYERS};
 use hashsigs_rs::shrincs::{sign, ShrincsSigner, ShrincsVerifier, VerifierInterface};
 use hashsigs_rs::VerifyOutcome;
 
-// Use 32 bytes from a CSPRNG. The library has no RNG of its own.
+// Example only. Fill the seed with 32 bytes from a CSPRNG; the library has no RNG of its own.
 let seed = [0x42u8; 32];
 let (mut keys, public_key) =
     ShrincsSigner::keygen::<SelectedProfile, NUM_CHAINS, NUM_LAYERS>(&seed, 16)
@@ -410,7 +410,7 @@ let message = [7u8; 32];
 let signature = sign::<SelectedProfile, NUM_CHAINS>(&mut keys, &message)
     .expect("stateful leaves exhausted, or a very rare WOTS-C grinding failure");
 // Write these 264 bytes to durable storage now, before you use the signature.
-let persisted: [u8; 264] = keys.to_bytes();
+let _persisted: [u8; 264] = keys.to_bytes();
 
 // Verifiers pin only the 32-byte commitment; the signature carries the key.
 let commitment = &public_key.public_key_commitment;

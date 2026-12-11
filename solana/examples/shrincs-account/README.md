@@ -113,8 +113,8 @@ that authority, not a one-shot ticket.
 2. **Rotation doesn't decrement `stateless_signatures_used`.** The deleted
    port did. The stateless recovery signature that authorizes each rotation
    isn't counted against the budget either. This is benign:
-   `STATELESS_SIGNATURE_LIMIT` (2^18 to 2^20 depending on profile) is a policy
-   cap on an effectively unlimited SPHINCS+C stateless key, and rotations are
+   `STATELESS_SIGNATURE_LIMIT` caps the SPHINCS+C stateless key at the
+   profile's stateless budget (2^18 or 2^20 signatures), and rotations are
    rare relative to that budget.
 
 3. **Leaf-bitmap word PDAs are orphaned on rotation.** They're not closed or
