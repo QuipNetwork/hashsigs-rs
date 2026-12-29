@@ -1,0 +1,23 @@
+name: Install cargo-semver-checks
+description: Install the pinned musl cargo-semver-checks binary into CARGO_HOME/bin
+runs:
+  using: composite
+  steps:
+    - name: Install cargo-semver-checks
+      shell: bash
+      run: |
+        set -euo pipefail
+        : "${CARGO_HOME:?}"
+        : "${CARGO_SEMVER_CHECKS_VERSION:?}"
+        : "${CARGO_SEMVER_CHECKS_SHA256:?}"
+        mkdir -p "${CARGO_HOME}/bin"
+        export PATH="${CARGO_HOME}/bin:${PATH}"
+        if ! cargo-semver-checks --version 2>/dev/null | grep -Fq "${CARGO_SEMVER_CHECKS_VERSION}"; then
+          echo "installing cargo-semver-checks ${CARGO_SEMVER_CHECKS_VERSION}"
+          url="https://github.com/obi1kenobi/cargo-semver-checks/releases/download/v${CARGO_SEMVER_CHECKS_VERSION}/cargo-semver-checks-x86_64-unknown-linux-musl.tar.gz"
+          curl -fsSL "$url" -o /tmp/cargo-semver-checks.tar.gz
+          echo "${CARGO_SEMVER_CHECKS_SHA256}  /tmp/cargo-semver-checks.tar.gz" | sha256sum -c -
+          tar -xz -C "${CARGO_HOME}/bin" -f /tmp/cargo-semver-checks.tar.gz cargo-semver-checks
+          rm -f /tmp/cargo-semver-checks.tar.gz
+        fi
+        cargo-semver-checks --version

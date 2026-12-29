@@ -1,0 +1,29 @@
+name: Python venv
+description: Create /tmp/py-venv and install the requested packages
+inputs:
+  packages:
+    description: Space-separated pip packages
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Create venv
+      shell: bash
+      env:
+        PACKAGES: ${{ inputs.packages }}
+      run: |
+        set -euo pipefail
+        if ! python3 -m venv /tmp/py-venv; then
+          rm -rf /tmp/py-venv
+          if [ "$(id -u)" -eq 0 ]; then
+            apt-get update -qq
+            apt-get install -y -qq python3 python3-venv
+          else
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq python3 python3-venv
+          fi
+          python3 -m venv /tmp/py-venv
+        fi
+        read -r -a pkgs <<< "$PACKAGES"
+        /tmp/py-venv/bin/pip install --quiet "${pkgs[@]}"
+        echo "/tmp/py-venv/bin" >> "$GITHUB_PATH"
