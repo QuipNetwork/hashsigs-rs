@@ -7,7 +7,7 @@ rust-version = "1.95"
 authors = ["Richard T. Carback III <rick.carback@gmail.com>"]
 description = "hashsigs Python extension for the 256s-keccak SHRINCS profile"
 license = "AGPL-3.0-or-later"
-repository = "https://gitlab.com/quip.network/hashsigs-rs"
+repository = "https://github.com/QuipNetwork/hashsigs-rs"
 # Built into the one `hashsigs` wheel, never published on its own.
 publish = false
 
