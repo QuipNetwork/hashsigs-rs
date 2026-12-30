@@ -351,14 +351,8 @@ use crate::verifier::VerifierInterface as _;
 #[cfg(test)]
 mod interface_tests {
     use super::*;
-    use crate::profiles::selected::NUM_LAYERS;
     use crate::shrincs::test_fixtures::shared;
     use crate::shrincs::{PublicKey, ShrincsSigner};
-
-    fn keypair(seed: &[u8]) -> (crate::shrincs::Keys, PublicKey) {
-        ShrincsSigner::keygen::<SelectedProfile, NUM_CHAINS, NUM_LAYERS>(seed, 4)
-            .expect("keygen must succeed for a valid seed/budget")
-    }
 
     /// Key pair with a placeholder hypertree root, for tests that never sign
     /// statelessly. It runs on every profile because it skips the hypertree

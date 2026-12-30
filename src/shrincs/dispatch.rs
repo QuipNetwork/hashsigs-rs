@@ -281,14 +281,8 @@ pub fn prepare_stateless_delegation<P: Profile>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::profiles::selected::{SelectedProfile, NUM_CHAINS, NUM_LAYERS};
+    use crate::profiles::selected::{SelectedProfile, NUM_CHAINS};
     use crate::shrincs::signature::encode_stateless_envelope;
-    use crate::shrincs::signer::ShrincsSigner;
-
-    fn keypair(seed: &[u8]) -> (crate::shrincs::Keys, PublicKey) {
-        ShrincsSigner::keygen::<SelectedProfile, NUM_CHAINS, NUM_LAYERS>(seed, 4)
-            .expect("keygen must succeed for a valid seed/budget")
-    }
 
     /// Key pair with a placeholder hypertree root, for tests that never sign
     /// statelessly. It runs on every profile because it skips the hypertree
