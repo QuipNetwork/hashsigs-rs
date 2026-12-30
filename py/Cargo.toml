@@ -8,7 +8,7 @@ rust-version = "1.95"
 authors = ["Richard T. Carback III <rick.carback@gmail.com>"]
 description = "Root extension for the hashsigs wheel (version metadata)"
 license = "AGPL-3.0-or-later"
-repository = "https://gitlab.com/quip.network/hashsigs-rs"
+repository = "https://github.com/QuipNetwork/hashsigs-rs"
 # PyPI-only artifact: the wheel ships through maturin, never through cargo.
 publish = false
 

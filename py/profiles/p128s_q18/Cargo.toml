@@ -7,7 +7,7 @@ rust-version = "1.95"
 authors = ["Richard T. Carback III <rick.carback@gmail.com>"]
 description = "hashsigs Python extension for the 128s-q18 SHRINCS profile"
 license = "AGPL-3.0-or-later"
-repository = "https://gitlab.com/quip.network/hashsigs-rs"
+repository = "https://github.com/QuipNetwork/hashsigs-rs"
 # Built into the one `hashsigs` wheel, never published on its own.
 publish = false
 
@@ -23,4 +23,4 @@ crate-type = ["cdylib"]
 # to `::pyo3` paths in THIS crate.
 pyo3.workspace = true
 hashsigs-py-common = { path = "../../common" }
-hashsigs-rs = { path = "../../..", default-features = false, features = ["std", "profile-128s-q18"] }
+hashsigs-rs = { path = "../../..", default-features = false, features = ["std", "experimental-profile-128s-q18"] }
