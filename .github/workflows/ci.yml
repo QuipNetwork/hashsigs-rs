@@ -816,7 +816,7 @@ jobs:
   publish-crates:
     needs: [release-tag, tag-gate, release-validate, dependency-gate, publish-npm, publish-pypi]
     runs-on: ubuntu-latest
-    environment: crates-io
+    environment: crates
     if: >-
       github.repository_owner == 'QuipNetwork' &&
       github.ref_type == 'tag' &&
