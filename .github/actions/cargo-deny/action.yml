@@ -1,0 +1,24 @@
+name: Install cargo-deny
+description: Install the pinned musl cargo-deny binary into CARGO_HOME/bin
+runs:
+  using: composite
+  steps:
+    - name: Install cargo-deny
+      shell: bash
+      run: |
+        set -euo pipefail
+        : "${CARGO_HOME:?}"
+        : "${CARGO_DENY_VERSION:?}"
+        : "${CARGO_DENY_SHA256:?}"
+        mkdir -p "${CARGO_HOME}/bin"
+        export PATH="${CARGO_HOME}/bin:${PATH}"
+        if ! cargo-deny --version 2>/dev/null | grep -Fq "${CARGO_DENY_VERSION}"; then
+          echo "installing cargo-deny ${CARGO_DENY_VERSION}"
+          url="https://github.com/EmbarkStudios/cargo-deny/releases/download/${CARGO_DENY_VERSION}/cargo-deny-${CARGO_DENY_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+          curl -fsSL "$url" -o /tmp/cargo-deny.tar.gz
+          echo "${CARGO_DENY_SHA256}  /tmp/cargo-deny.tar.gz" | sha256sum -c -
+          tar -xz -C "${CARGO_HOME}/bin" --strip-components=1 -f /tmp/cargo-deny.tar.gz \
+            "cargo-deny-${CARGO_DENY_VERSION}-x86_64-unknown-linux-musl/cargo-deny"
+          rm -f /tmp/cargo-deny.tar.gz
+        fi
+        cargo-deny --version
