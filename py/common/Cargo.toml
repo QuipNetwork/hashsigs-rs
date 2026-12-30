@@ -7,7 +7,7 @@ rust-version = "1.95"
 authors = ["Richard T. Carback III <rick.carback@gmail.com>"]
 description = "Shared PyO3 export layer for the hashsigs profile extensions"
 license = "AGPL-3.0-or-later"
-repository = "https://gitlab.com/quip.network/hashsigs-rs"
+repository = "https://github.com/QuipNetwork/hashsigs-rs"
 # Internal build-time crate: it ships inside the wheel's extensions, never to
 # crates.io on its own.
 publish = false
