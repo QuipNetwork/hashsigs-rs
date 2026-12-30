@@ -1,0 +1,556 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' && github.event_name != 'schedule' }}
+
+env:
+  WASM_BINDGEN_VERSION: "0.2.100"
+  WASM_BINDGEN_SHA256: "63d6a38deb65bd7023c02bdf382ab66b0d2c0241c8582fd3413b5a808b8aeb5b"
+  CARGO_DENY_VERSION: "0.20.2"
+  CARGO_DENY_SHA256: "9f12ed4c49936e09b48bf862b595cde2fe64fcbd9d74dfacac6131ca824c8d5f"
+  CARGO_SEMVER_CHECKS_VERSION: "0.51.0"
+  CARGO_SEMVER_CHECKS_SHA256: "396c8508d973c83de52660943a057e971b586f7511c3ba695762373452b43d5b"
+  NPM_VERSION: "11.18.0"
+  CARGO_HOME: ${{ github.workspace }}/.cargo-home
+
+jobs:
+  dependency-gate:
+    permissions:
+      contents: read
+      packages: read
+      actions: write
+    uses: QuipNetwork/ci-templates/.github/workflows/dependency-gate.yml@a62b9d92abd5054073efccd1a169fbf834ea0070 # ci migration
+    with:
+      image_tag: v1.2.0
+
+  build-test:
+    runs-on: [self-hosted, linux, amd64, docker]
+    if: >-
+      github.repository_owner == 'QuipNetwork' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository) &&
+      (github.event.pull_request.head.repo.full_name == github.repository ||
+       github.event.pull_request.head.repo.full_name == null ||
+       github.event.pull_request.head.repo.full_name == '') &&
+      (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.100.0"
+          targets: wasm32-unknown-unknown
+      - name: Cache cargo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .cargo-home/registry
+            .cargo-home/git
+            .cargo-home/bin
+            target
+          key: cargo-build-test-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            cargo-build-test-${{ hashFiles('Cargo.lock') }}-
+            cargo-build-test-
+      - name: Test
+        run: |
+          set -euo pipefail
+          cargo test --locked --features wasm-bindings
+          cargo test --locked --features profile-256s-sha2
+          cargo test --locked --all-features
+          cargo build --locked --release --target wasm32-unknown-unknown --features wasm-bindings
+
+  test-128s:
+    runs-on: [self-hosted, linux, amd64, docker]
+    if: >-
+      github.repository_owner == 'QuipNetwork' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository) &&
+      (github.event.pull_request.head.repo.full_name == github.repository ||
+       github.event.pull_request.head.repo.full_name == null ||
+       github.event.pull_request.head.repo.full_name == '') &&
+      (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.100.0"
+      - name: Cache cargo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .cargo-home/registry
+            .cargo-home/git
+            .cargo-home/bin
+            target
+          key: cargo-test-128s-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            cargo-test-128s-${{ hashFiles('Cargo.lock') }}-
+            cargo-test-128s-
+      - name: Test 128s profiles
+        run: |
+          set -euo pipefail
+          cargo test --locked --release --features profile-128s-q18
+          cargo test --locked --release --features profile-128s-q20
+          cargo test --locked --release --lib --features profile-128s-q18-sha2
+          cargo test --locked --release --lib --features profile-128s-q20-sha2
+          cargo check --locked --release --all-targets --features profile-128s-q18-sha2
+          cargo check --locked --release --all-targets --features profile-128s-q20-sha2
+
+  test-solana:
+    runs-on: [self-hosted, linux, amd64, docker]
+    if: >-
+      github.repository_owner == 'QuipNetwork' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository) &&
+      (github.event.pull_request.head.repo.full_name == github.repository ||
+       github.event.pull_request.head.repo.full_name == null ||
+       github.event.pull_request.head.repo.full_name == '') &&
+      (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.100.0"
+      - name: Cache cargo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .cargo-home/registry
+            .cargo-home/git
+            .cargo-home/bin
+            target
+          key: cargo-test-solana-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            cargo-test-solana-${{ hashFiles('Cargo.lock') }}-
+            cargo-test-solana-
+      - name: Test Solana
+        run: |
+          set -euo pipefail
+          cargo test --locked -p hashsigs-rs-solana
+
+  clippy:
+    runs-on: [self-hosted, linux, amd64, docker]
+    if: >-
+      github.repository_owner == 'QuipNetwork' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository) &&
+      (github.event.pull_request.head.repo.full_name == github.repository ||
+       github.event.pull_request.head.repo.full_name == null ||
+       github.event.pull_request.head.repo.full_name == '') &&
+      (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.100.0"
+          components: clippy
+      - name: Cache cargo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .cargo-home/registry
+            .cargo-home/git
+            .cargo-home/bin
+            target
+          key: cargo-clippy-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            cargo-clippy-${{ hashFiles('Cargo.lock') }}-
+            cargo-clippy-
+      - name: Clippy
+        run: |
+          set -euo pipefail
+          cargo clippy --all-targets -p hashsigs-rs-solana --locked -- -D warnings
+          cargo clippy --all-targets --all-features --locked -- -D warnings
+
+  fmt:
+    runs-on: [self-hosted, linux, amd64, docker]
+    if: >-
+      github.repository_owner == 'QuipNetwork' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository) &&
+      (github.event.pull_request.head.repo.full_name == github.repository ||
+       github.event.pull_request.head.repo.full_name == null ||
+       github.event.pull_request.head.repo.full_name == '') &&
+      (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.100.0"
+          components: rustfmt
+      - name: Format
+        run: |
+          set -euo pipefail
+          cargo fmt --all --check
+
+  rustdoc:
+    runs-on: [self-hosted, linux, amd64, docker]
+    if: >-
+      github.repository_owner == 'QuipNetwork' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository) &&
+      (github.event.pull_request.head.repo.full_name == github.repository ||
+       github.event.pull_request.head.repo.full_name == null ||
+       github.event.pull_request.head.repo.full_name == '') &&
+      (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
+    permissions:
+      contents: read
+      actions: write
+    env:
+      RUSTDOCFLAGS: "-D warnings"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.100.0"
+      - name: Cache cargo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .cargo-home/registry
+            .cargo-home/git
+            .cargo-home/bin
+            target
+          key: cargo-rustdoc-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            cargo-rustdoc-${{ hashFiles('Cargo.lock') }}-
+            cargo-rustdoc-
+      - name: Rustdoc
+        run: |
+          set -euo pipefail
+          cargo doc --no-deps --locked
+
+  msrv:
+    runs-on: [self-hosted, linux, amd64, docker]
+    if: >-
+      github.repository_owner == 'QuipNetwork' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository) &&
+      (github.event.pull_request.head.repo.full_name == github.repository ||
+       github.event.pull_request.head.repo.full_name == null ||
+       github.event.pull_request.head.repo.full_name == '') &&
+      (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
+    permissions:
+      contents: read
+      actions: write
+    env:
+      RUSTUP_TOOLCHAIN: "1.95.0"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.95.0"
+      - name: Cache cargo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .cargo-home/registry
+            .cargo-home/git
+            .cargo-home/bin
+            target
+          key: cargo-msrv-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            cargo-msrv-${{ hashFiles('Cargo.lock') }}-
+            cargo-msrv-
+      - name: Build at MSRV
+        run: |
+          set -euo pipefail
+          cargo build --locked --features wasm-bindings
+
+  supply-chain:
+    runs-on: [self-hosted, linux, amd64, docker]
+    if: >-
+      github.repository_owner == 'QuipNetwork' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository) &&
+      (github.event.pull_request.head.repo.full_name == github.repository ||
+       github.event.pull_request.head.repo.full_name == null ||
+       github.event.pull_request.head.repo.full_name == '') &&
+      (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.100.0"
+      - name: Cache cargo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .cargo-home/registry
+            .cargo-home/git
+            .cargo-home/bin
+            target
+          key: cargo-supply-chain-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            cargo-supply-chain-${{ hashFiles('Cargo.lock') }}-
+            cargo-supply-chain-
+      - name: Install cargo-deny
+        uses: ./.github/actions/cargo-deny
+      - name: cargo deny
+        run: |
+          set -euo pipefail
+          export PATH="${CARGO_HOME}/bin:${PATH}"
+          cargo deny check
+
+  semver:
+    runs-on: [self-hosted, linux, amd64, docker]
+    continue-on-error: true
+    if: >-
+      github.repository_owner == 'QuipNetwork' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository) &&
+      (github.event.pull_request.head.repo.full_name == github.repository ||
+       github.event.pull_request.head.repo.full_name == null ||
+       github.event.pull_request.head.repo.full_name == '') &&
+      (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.100.0"
+      - name: Cache cargo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .cargo-home/registry
+            .cargo-home/git
+            .cargo-home/bin
+            target
+          key: cargo-semver-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            cargo-semver-${{ hashFiles('Cargo.lock') }}-
+            cargo-semver-
+      - name: Install cargo-semver-checks
+        uses: ./.github/actions/cargo-semver-checks
+      - name: Semver check
+        run: |
+          set -euo pipefail
+          export PATH="${CARGO_HOME}/bin:${PATH}"
+          cargo semver-checks check-release --default-features --features solana --features heap-buffers --features wasm-bindings --features parallel
+
+  ts-conformance:
+    runs-on: [self-hosted, linux, amd64, docker]
+    if: >-
+      github.repository_owner == 'QuipNetwork' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository) &&
+      (github.event.pull_request.head.repo.full_name == github.repository ||
+       github.event.pull_request.head.repo.full_name == null ||
+       github.event.pull_request.head.repo.full_name == '') &&
+      (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.100.0"
+          targets: wasm32-unknown-unknown
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22.14.0"
+          package-manager-cache: false
+      - name: Cache cargo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .cargo-home/registry
+            .cargo-home/git
+            .cargo-home/bin
+            target
+          key: cargo-ts-conformance-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            cargo-ts-conformance-${{ hashFiles('Cargo.lock') }}-
+            cargo-ts-conformance-
+      - name: Install wasm-bindgen
+        uses: ./.github/actions/wasm-bindgen
+      - name: Build the package
+        run: |
+          set -euo pipefail
+          export PATH="${CARGO_HOME}/bin:${PATH}"
+          case "$(node --version)" in
+            v22.*) ;;
+            *) echo "expected Node 22.x, got $(node --version)" >&2; exit 1 ;;
+          esac
+          cd ts
+          npm ci
+          npm run build
+
+  py-tests:
+    runs-on: [self-hosted, linux, amd64, docker]
+    if: >-
+      github.repository_owner == 'QuipNetwork' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository) &&
+      (github.event.pull_request.head.repo.full_name == github.repository ||
+       github.event.pull_request.head.repo.full_name == null ||
+       github.event.pull_request.head.repo.full_name == '') &&
+      (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.100.0"
+          components: rustfmt, clippy
+      - name: Cache cargo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .cargo-home/registry
+            .cargo-home/git
+            .cargo-home/bin
+            target
+          key: cargo-py-tests-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            cargo-py-tests-${{ hashFiles('Cargo.lock') }}-
+            cargo-py-tests-
+      - name: Python venv
+        uses: ./.github/actions/python-venv
+        with:
+          packages: build pytest
+      - name: Test the wheel
+        run: |
+          set -euo pipefail
+          export PATH="/tmp/py-venv/bin:${PATH}"
+          python3 -m build --outdir /tmp/dist .
+          python3 bin/check-wheel.py /tmp/dist
+          python3 -m pip install --quiet --force-reinstall /tmp/dist/*.whl
+          cd py
+          python3 -m pytest tests/ -q
+
+  release-validate:
+    runs-on: [self-hosted, linux, amd64, docker]
+    timeout-minutes: 60
+    if: >-
+      github.repository_owner == 'QuipNetwork' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository) &&
+      (github.event.pull_request.head.repo.full_name == github.repository ||
+       github.event.pull_request.head.repo.full_name == null ||
+       github.event.pull_request.head.repo.full_name == '') &&
+      (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.100.0"
+          targets: wasm32-unknown-unknown
+          components: rustfmt, clippy
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22.14.0"
+          package-manager-cache: false
+      - name: Cache cargo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .cargo-home/registry
+            .cargo-home/git
+            .cargo-home/bin
+            target
+          key: cargo-release-validate-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            cargo-release-validate-${{ hashFiles('Cargo.lock') }}-
+            cargo-release-validate-
+      - name: Install wasm-bindgen
+        uses: ./.github/actions/wasm-bindgen
+      - name: Python venv
+        uses: ./.github/actions/python-venv
+        with:
+          packages: build pytest
+      - name: Check release
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          set -euo pipefail
+          export PATH="/tmp/py-venv/bin:${CARGO_HOME}/bin:${PATH}"
+          if [ -n "$TAG" ]; then
+            bash bin/sync-versions.sh expect "${TAG#v}"
+          fi
+          make -k check-release
+
