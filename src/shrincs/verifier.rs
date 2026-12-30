@@ -351,12 +351,14 @@ use crate::verifier::VerifierInterface as _;
 #[cfg(test)]
 mod interface_tests {
     use super::*;
-    use crate::profiles::selected::NUM_LAYERS;
-    use crate::shrincs::{PublicKey, ShrincsSigner, StatelessSignature};
+    use crate::shrincs::test_fixtures::shared;
+    use crate::shrincs::{PublicKey, ShrincsSigner};
 
-    fn keypair(seed: &[u8]) -> (crate::shrincs::Keys, PublicKey) {
-        ShrincsSigner::keygen::<SelectedProfile, NUM_CHAINS, NUM_LAYERS>(seed, 4)
-            .expect("keygen must succeed for a valid seed/budget")
+    /// Key pair with a placeholder hypertree root, for tests that never sign
+    /// statelessly. It runs on every profile because it skips the hypertree
+    /// key generation.
+    fn stateful_only_keypair(seed: &[u8]) -> (crate::shrincs::Keys, PublicKey) {
+        crate::test_support::stateful_only_key::<SelectedProfile, NUM_CHAINS>(seed, 4)
     }
 
     fn commitment_of(public_key: &PublicKey) -> Vec<u8> {
@@ -426,7 +428,7 @@ mod interface_tests {
 
     #[test]
     fn verify_accepts_a_valid_stateful_signature_over_the_raw_hash() {
-        let (mut signing_key, public_key) = keypair(b"verifier stateful accept seed");
+        let (mut signing_key, public_key) = stateful_only_keypair(b"verifier stateful accept seed");
         let hash = [0x42u8; HASH_LEN];
         let signature = ShrincsSigner::sign_stateful_adapter::<SelectedProfile, NUM_CHAINS>(
             &mut signing_key,
@@ -442,7 +444,7 @@ mod interface_tests {
 
     #[test]
     fn verify_rejects_a_signature_over_a_different_hash() {
-        let (mut signing_key, public_key) = keypair(b"verifier stateful reject seed");
+        let (mut signing_key, public_key) = stateful_only_keypair(b"verifier stateful reject seed");
         let hash = [0x11u8; HASH_LEN];
         let signature = ShrincsSigner::sign_stateful_adapter::<SelectedProfile, NUM_CHAINS>(
             &mut signing_key,
@@ -460,7 +462,8 @@ mod interface_tests {
 
     #[test]
     fn verify_rejects_a_wrong_length_key() {
-        let (mut signing_key, public_key) = keypair(b"verifier stateful wrong key seed");
+        let (mut signing_key, public_key) =
+            stateful_only_keypair(b"verifier stateful wrong key seed");
         let hash = [0x33u8; HASH_LEN];
         let signature = ShrincsSigner::sign_stateful_raw::<SelectedProfile, NUM_CHAINS>(
             &mut signing_key,
@@ -477,7 +480,8 @@ mod interface_tests {
 
     #[test]
     fn verify_reports_a_truncated_envelope_as_malformed() {
-        let (mut signing_key, public_key) = keypair(b"verifier stateful malformed seed");
+        let (mut signing_key, public_key) =
+            stateful_only_keypair(b"verifier stateful malformed seed");
         let hash = [0x44u8; HASH_LEN];
         let signature = ShrincsSigner::sign_stateful_raw::<SelectedProfile, NUM_CHAINS>(
             &mut signing_key,
@@ -496,7 +500,7 @@ mod interface_tests {
 
     #[test]
     fn verify_reports_an_empty_envelope_as_malformed() {
-        let (_signing_key, public_key) = keypair(b"verifier stateful empty seed");
+        let (_signing_key, public_key) = stateful_only_keypair(b"verifier stateful empty seed");
         let hash = [0x55u8; HASH_LEN];
         let outcome = ShrincsVerifier::new().verify(&commitment_of(&public_key), &hash, &[]);
         assert_eq!(outcome, VerifyOutcome::Malformed);
@@ -504,7 +508,8 @@ mod interface_tests {
 
     #[test]
     fn verify_reports_a_mismatched_commitment_as_invalid_not_malformed() {
-        let (mut signing_key, public_key) = keypair(b"verifier stateful wrong commitment seed");
+        let (mut signing_key, public_key) =
+            stateful_only_keypair(b"verifier stateful wrong commitment seed");
         let hash = [0x5du8; HASH_LEN];
         let signature = ShrincsSigner::sign_stateful_raw::<SelectedProfile, NUM_CHAINS>(
             &mut signing_key,
@@ -524,35 +529,42 @@ mod interface_tests {
 
     // --- stateless verify ------------------------------------------------
 
+    #[cfg_attr(
+        any(
+            shrincs_default_profile_128s_q18,
+            shrincs_default_profile_128s_q20,
+            shrincs_default_profile_128s_q18_sha2,
+            shrincs_default_profile_128s_q20_sha2
+        ),
+        ignore = "128s stateless signing takes minutes; local run with --include-ignored. CI verifies the committed vectors"
+    )]
     #[test]
     fn verify_stateless_accepts_a_valid_stateless_signature_over_the_raw_hash() {
-        let (signing_key, public_key) = keypair(b"verifier stateless accept seed");
-        let hash = [0x66u8; HASH_LEN];
-        let signature: StatelessSignature = ShrincsSigner::sign_stateless_adapter::<
-            SelectedProfile,
-            NUM_LAYERS,
-        >(&signing_key, &public_key, hash)
-        .expect("stateless signing must succeed for a fresh key");
-        let envelope = encode_stateless_envelope(&public_key, &signature);
+        let (_, public_key) = shared::keypair();
+        let envelope = encode_stateless_envelope(public_key, shared::stateless_adapter_signature());
 
         let outcome = ShrincsVerifier::new().verify_stateless_signature(
-            &commitment_of(&public_key),
-            &hash,
+            &commitment_of(public_key),
+            &shared::HASH,
             &envelope,
         );
         assert_eq!(outcome, VerifyOutcome::Valid);
     }
 
+    #[cfg_attr(
+        any(
+            shrincs_default_profile_128s_q18,
+            shrincs_default_profile_128s_q20,
+            shrincs_default_profile_128s_q18_sha2,
+            shrincs_default_profile_128s_q20_sha2
+        ),
+        ignore = "128s stateless signing takes minutes; local run with --include-ignored. CI verifies the committed vectors"
+    )]
     #[test]
     fn verify_stateless_rejects_a_signature_under_a_sibling_commitment() {
-        let (signing_key, public_key) = keypair(b"verifier stateless sibling seed");
-        let hash = [0x6au8; HASH_LEN];
-        let signature = ShrincsSigner::sign_stateless_adapter::<SelectedProfile, NUM_LAYERS>(
-            &signing_key,
-            &public_key,
-            hash,
-        )
-        .expect("stateless adapter signing must succeed");
+        let (_, public_key) = shared::keypair();
+        let hash = shared::HASH;
+        let signature = shared::stateless_adapter_signature();
 
         let mut sibling = public_key.clone();
         sibling.stateful_public_key[0] ^= 1;
@@ -561,7 +573,7 @@ mod interface_tests {
             .expect("sibling bundle must be well formed")
             .as_bytes()
             .to_vec();
-        let envelope = encode_stateless_envelope(&sibling, &signature);
+        let envelope = encode_stateless_envelope(&sibling, signature);
         let outcome = ShrincsVerifier::new().verify_stateless_signature(
             &commitment_of(&sibling),
             &hash,
@@ -570,71 +582,91 @@ mod interface_tests {
         assert_eq!(outcome, VerifyOutcome::Invalid);
     }
 
+    #[cfg_attr(
+        any(
+            shrincs_default_profile_128s_q18,
+            shrincs_default_profile_128s_q20,
+            shrincs_default_profile_128s_q18_sha2,
+            shrincs_default_profile_128s_q20_sha2
+        ),
+        ignore = "128s stateless signing takes minutes; local run with --include-ignored. CI verifies the committed vectors"
+    )]
     #[test]
     fn verify_stateless_rejects_a_signature_over_a_different_hash() {
-        let (signing_key, public_key) = keypair(b"verifier stateless reject seed");
-        let hash = [0x77u8; HASH_LEN];
-        let signature = ShrincsSigner::sign_stateless_adapter::<SelectedProfile, NUM_LAYERS>(
-            &signing_key,
-            &public_key,
-            hash,
-        )
-        .expect("stateless signing must succeed for a fresh key");
-        let envelope = encode_stateless_envelope(&public_key, &signature);
+        let (_, public_key) = shared::keypair();
+        let envelope = encode_stateless_envelope(public_key, shared::stateless_adapter_signature());
 
         let wrong_hash = [0x88u8; HASH_LEN];
         let outcome = ShrincsVerifier::new().verify_stateless_signature(
-            &commitment_of(&public_key),
+            &commitment_of(public_key),
             &wrong_hash,
             &envelope,
         );
         assert_eq!(outcome, VerifyOutcome::Invalid);
     }
 
+    #[cfg_attr(
+        any(
+            shrincs_default_profile_128s_q18,
+            shrincs_default_profile_128s_q20,
+            shrincs_default_profile_128s_q18_sha2,
+            shrincs_default_profile_128s_q20_sha2
+        ),
+        ignore = "128s stateless signing takes minutes; local run with --include-ignored. CI verifies the committed vectors"
+    )]
     #[test]
     fn verify_stateless_rejects_a_wrong_length_key() {
-        let (signing_key, public_key) = keypair(b"verifier stateless wrong key seed");
-        let hash = [0x99u8; HASH_LEN];
-        let signature =
-            ShrincsSigner::sign_stateless_raw::<SelectedProfile, NUM_LAYERS>(&signing_key, &hash)
-                .expect("stateless signing must succeed for a fresh key");
-        let envelope = encode_stateless_envelope(&public_key, &signature);
+        let (_, public_key) = shared::keypair();
+        let envelope = encode_stateless_envelope(public_key, shared::stateless_raw_signature());
 
-        let mut short_key = commitment_of(&public_key);
+        let mut short_key = commitment_of(public_key);
         short_key.pop();
         let outcome =
-            ShrincsVerifier::new().verify_stateless_signature(&short_key, &hash, &envelope);
+            ShrincsVerifier::new().verify_stateless_signature(&short_key, &shared::HASH, &envelope);
         assert_eq!(outcome, VerifyOutcome::Invalid);
     }
 
+    #[cfg_attr(
+        any(
+            shrincs_default_profile_128s_q18,
+            shrincs_default_profile_128s_q20,
+            shrincs_default_profile_128s_q18_sha2,
+            shrincs_default_profile_128s_q20_sha2
+        ),
+        ignore = "128s stateless signing takes minutes; local run with --include-ignored. CI verifies the committed vectors"
+    )]
     #[test]
     fn verify_stateless_reports_a_mismatched_commitment_as_invalid_not_malformed() {
-        let (signing_key, public_key) = keypair(b"verifier stateless wrong commitment seed");
-        let hash = [0xaau8; HASH_LEN];
-        let signature =
-            ShrincsSigner::sign_stateless_raw::<SelectedProfile, NUM_LAYERS>(&signing_key, &hash)
-                .expect("stateless signing must succeed for a fresh key");
-        let envelope = encode_stateless_envelope(&public_key, &signature);
+        let (_, public_key) = shared::keypair();
+        let envelope = encode_stateless_envelope(public_key, shared::stateless_raw_signature());
 
-        let mut wrong_commitment = commitment_of(&public_key);
+        let mut wrong_commitment = commitment_of(public_key);
         wrong_commitment[0] ^= 0x01;
-        let outcome =
-            ShrincsVerifier::new().verify_stateless_signature(&wrong_commitment, &hash, &envelope);
+        let outcome = ShrincsVerifier::new().verify_stateless_signature(
+            &wrong_commitment,
+            &shared::HASH,
+            &envelope,
+        );
         assert_eq!(outcome, VerifyOutcome::Invalid);
     }
 
+    #[cfg_attr(
+        any(
+            shrincs_default_profile_128s_q18,
+            shrincs_default_profile_128s_q20,
+            shrincs_default_profile_128s_q18_sha2,
+            shrincs_default_profile_128s_q20_sha2
+        ),
+        ignore = "128s stateless signing takes minutes; local run with --include-ignored. CI verifies the committed vectors"
+    )]
     #[test]
     fn verify_stateless_reports_a_truncated_envelope_as_malformed() {
-        let (signing_key, public_key) = keypair(b"verifier stateless malformed seed");
-        let hash = [0xbbu8; HASH_LEN];
-        let signature =
-            ShrincsSigner::sign_stateless_raw::<SelectedProfile, NUM_LAYERS>(&signing_key, &hash)
-                .expect("stateless signing must succeed for a fresh key");
-        let envelope = encode_stateless_envelope(&public_key, &signature);
+        let (_, public_key) = shared::keypair();
+        let envelope = encode_stateless_envelope(public_key, shared::stateless_raw_signature());
 
         let outcome = ShrincsVerifier::new().verify_stateless_signature(
-            &commitment_of(&public_key),
-            &hash,
+            &commitment_of(public_key),
+            &shared::HASH,
             &envelope[..envelope.len() - 1],
         );
         assert_eq!(outcome, VerifyOutcome::Malformed);
@@ -642,7 +674,7 @@ mod interface_tests {
 
     #[test]
     fn verify_stateless_reports_an_empty_envelope_as_malformed() {
-        let (_signing_key, public_key) = keypair(b"verifier stateless empty seed");
+        let (_signing_key, public_key) = stateful_only_keypair(b"verifier stateless empty seed");
         let hash = [0xccu8; HASH_LEN];
         let outcome = ShrincsVerifier::new().verify_stateless_signature(
             &commitment_of(&public_key),

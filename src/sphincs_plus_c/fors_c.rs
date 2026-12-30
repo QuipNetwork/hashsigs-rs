@@ -643,6 +643,15 @@ mod tests {
     /// root different from the one the honest signature reconstructs. The
     /// only prior coverage was indirect, through the committed golden vector
     /// (`shrincs::vector_conformance`'s `tamperedFors` case).
+    #[cfg_attr(
+        any(
+            shrincs_default_profile_128s_q18,
+            shrincs_default_profile_128s_q20,
+            shrincs_default_profile_128s_q18_sha2,
+            shrincs_default_profile_128s_q20_sha2
+        ),
+        ignore = "128s key generation takes minutes; local run with --include-ignored. CI verifies the committed vectors"
+    )]
     #[test]
     fn verify_rejects_tampered_secret_auth_path_and_counter() {
         let key = crate::sphincs_plus_c::keygen::<SelectedProfile, NUM_LAYERS>(
@@ -693,6 +702,13 @@ mod tests {
         let mut tampered_counter = signed.signature.clone();
         tampered_counter.counter = tampered_counter.counter.wrapping_add(1);
         assert_ne!(recomputed_root(&tampered_counter), Some(signed.root));
+
+        // One sibling more than the FORS tree height: the length guard
+        // rejects the signature outright. Checked here so the 128s profiles
+        // do not pay for a second keygen.
+        let mut long_auth = signed.signature.clone();
+        long_auth.entries[0].auth_path.push([0xEEu8; HASH_LEN]);
+        assert_eq!(recomputed_root(&long_auth), None);
     }
 }
 

@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+    tags: ["**"]
 
 permissions: {}
 
@@ -55,7 +56,8 @@ jobs:
           toolchain: "1.100.0"
           targets: wasm32-unknown-unknown
       - name: Cache cargo
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref_type != 'tag'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning] tag builds skip this step
         with:
           path: |
             .cargo-home/registry
@@ -97,7 +99,8 @@ jobs:
         with:
           toolchain: "1.100.0"
       - name: Cache cargo
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref_type != 'tag'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning] tag builds skip this step
         with:
           path: |
             .cargo-home/registry
@@ -141,7 +144,8 @@ jobs:
         with:
           toolchain: "1.100.0"
       - name: Cache cargo
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref_type != 'tag'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning] tag builds skip this step
         with:
           path: |
             .cargo-home/registry
@@ -181,7 +185,8 @@ jobs:
           toolchain: "1.100.0"
           components: clippy
       - name: Cache cargo
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref_type != 'tag'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning] tag builds skip this step
         with:
           path: |
             .cargo-home/registry
@@ -250,7 +255,8 @@ jobs:
         with:
           toolchain: "1.100.0"
       - name: Cache cargo
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref_type != 'tag'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning] tag builds skip this step
         with:
           path: |
             .cargo-home/registry
@@ -291,7 +297,8 @@ jobs:
         with:
           toolchain: "1.95.0"
       - name: Cache cargo
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref_type != 'tag'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning] tag builds skip this step
         with:
           path: |
             .cargo-home/registry
@@ -316,7 +323,7 @@ jobs:
       (github.event.pull_request.head.repo.full_name == github.repository ||
        github.event.pull_request.head.repo.full_name == null ||
        github.event.pull_request.head.repo.full_name == '') &&
-      (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
+      (github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.ref_type == 'tag')
     permissions:
       contents: read
       actions: write
@@ -330,7 +337,8 @@ jobs:
         with:
           toolchain: "1.100.0"
       - name: Cache cargo
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref_type != 'tag'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning] tag builds skip this step
         with:
           path: |
             .cargo-home/registry
@@ -373,7 +381,8 @@ jobs:
         with:
           toolchain: "1.100.0"
       - name: Cache cargo
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref_type != 'tag'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning] tag builds skip this step
         with:
           path: |
             .cargo-home/registry
@@ -421,7 +430,8 @@ jobs:
           node-version: "22.14.0"
           package-manager-cache: false
       - name: Cache cargo
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref_type != 'tag'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning] tag builds skip this step
         with:
           path: |
             .cargo-home/registry
@@ -470,7 +480,8 @@ jobs:
           toolchain: "1.100.0"
           components: rustfmt, clippy
       - name: Cache cargo
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref_type != 'tag'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning] tag builds skip this step
         with:
           path: |
             .cargo-home/registry
@@ -505,7 +516,7 @@ jobs:
       (github.event.pull_request.head.repo.full_name == github.repository ||
        github.event.pull_request.head.repo.full_name == null ||
        github.event.pull_request.head.repo.full_name == '') &&
-      (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
+      (github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.ref_type == 'tag')
     permissions:
       contents: read
       actions: write
@@ -526,7 +537,8 @@ jobs:
           node-version: "22.14.0"
           package-manager-cache: false
       - name: Cache cargo
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref_type != 'tag'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning] tag builds skip this step
         with:
           path: |
             .cargo-home/registry
@@ -553,4 +565,317 @@ jobs:
             bash bin/sync-versions.sh expect "${TAG#v}"
           fi
           make -k check-release
+
+  release-tag:
+    runs-on: ubuntu-latest
+    if: github.repository_owner == 'QuipNetwork' && github.ref_type == 'tag'
+    outputs:
+      semver: ${{ steps.check.outputs.semver }}
+    permissions:
+      contents: read
+    steps:
+      - name: Check semver tag
+        id: check
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "semver=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "semver=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  tag-gate:
+    needs: release-tag
+    runs-on: [self-hosted, linux, amd64, docker]
+    if: >-
+      github.repository_owner == 'QuipNetwork' &&
+      github.ref_type == 'tag' &&
+      needs.release-tag.outputs.semver == 'true' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository) &&
+      (github.event.pull_request.head.repo.full_name == github.repository ||
+       github.event.pull_request.head.repo.full_name == null ||
+       github.event.pull_request.head.repo.full_name == '')
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.100.0"
+          targets: wasm32-unknown-unknown
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22.14.0"
+          package-manager-cache: false
+      - name: Install wasm-bindgen
+        uses: ./.github/actions/wasm-bindgen
+      - name: Test wasm and build the package
+        run: |
+          set -euo pipefail
+          export PATH="${CARGO_HOME}/bin:${PATH}"
+          cargo test --locked --features wasm-bindings
+          cd ts
+          npm ci
+          npm run build
+
+  build-package:
+    needs: [release-tag, tag-gate, dependency-gate]
+    runs-on: [self-hosted, linux, amd64, docker]
+    if: >-
+      github.repository_owner == 'QuipNetwork' &&
+      github.ref_type == 'tag' &&
+      needs.release-tag.outputs.semver == 'true' &&
+      needs.tag-gate.result == 'success' &&
+      needs.dependency-gate.result == 'success' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository) &&
+      (github.event.pull_request.head.repo.full_name == github.repository ||
+       github.event.pull_request.head.repo.full_name == null ||
+       github.event.pull_request.head.repo.full_name == '')
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.100.0"
+          targets: wasm32-unknown-unknown
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22.14.0"
+          package-manager-cache: false
+      - name: Install wasm-bindgen
+        uses: ./.github/actions/wasm-bindgen
+      - name: Pack
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          export PATH="${CARGO_HOME}/bin:${PATH}"
+          cd ts
+          npm ci
+          npm version "${TAG#v}" --no-git-tag-version --allow-same-version
+          npm pack
+      - name: Upload npm tarball
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-tarball
+          path: ts/quip.network-hashsigs-wasm-*.tgz
+          retention-days: 7
+
+  publish-npm:
+    needs: [build-package, release-validate, dependency-gate]
+    runs-on: ubuntu-latest
+    environment: npm
+    if: >-
+      github.repository_owner == 'QuipNetwork' &&
+      github.ref_type == 'tag' &&
+      needs.build-package.result == 'success' &&
+      needs.release-validate.result == 'success' &&
+      needs.dependency-gate.result == 'success'
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22.14.0"
+          package-manager-cache: false
+      - name: Upgrade npm
+        run: |
+          set -euo pipefail
+          npm install -g "npm@${NPM_VERSION}"
+          case "$(npm --version)" in
+            "${NPM_VERSION}") ;;
+            *) echo "expected npm ${NPM_VERSION}, got $(npm --version)" >&2; exit 1 ;;
+          esac
+      - name: Download npm tarball
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-tarball
+          path: ts
+      - name: Stage publish
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          PKG="$(node -p 'require("./ts/package.json").name')"
+          shopt -s nullglob
+          tarballs=(ts/quip.network-hashsigs-wasm-*.tgz)
+          if [ "${#tarballs[@]}" -ne 1 ]; then
+            echo "expected one npm tarball, found ${#tarballs[@]}" >&2
+            exit 1
+          fi
+          TARBALL="./${tarballs[0]}"
+          if ! npm view "$PKG" version >/dev/null 2>&1; then
+            echo "ERROR: $PKG is not on npm yet. Do the one-time bootstrap publish" >&2
+            echo "locally (npm publish, with 2FA), add the Trusted Publisher, then" >&2
+            echo "re-run this tag. CI only stages releases for existing packages." >&2
+            exit 1
+          fi
+          VERSION="${TAG#v}"
+          if [ -n "$(npm view "$PKG@$VERSION" version 2>/dev/null || true)" ]; then
+            echo "$PKG@$VERSION is already live on npm; nothing to do."
+            exit 0
+          fi
+          DIST_TAG="latest"
+          case "$VERSION" in
+            *-*)
+              DIST_TAG="$(printf '%s' "${VERSION#*-}" | sed -E 's/[^A-Za-z].*$//')"
+              [ -n "$DIST_TAG" ] || DIST_TAG="next"
+              ;;
+          esac
+          echo "staging $TARBALL ($PKG@$VERSION) on dist-tag $DIST_TAG"
+          npm stage publish "$TARBALL" --access public --tag "$DIST_TAG"
+
+  publish-pypi:
+    needs: [release-tag, tag-gate, release-validate, dependency-gate]
+    runs-on: ubuntu-latest
+    environment: pypi
+    if: >-
+      github.repository_owner == 'QuipNetwork' &&
+      github.ref_type == 'tag' &&
+      needs.release-tag.outputs.semver == 'true' &&
+      needs.tag-gate.result == 'success' &&
+      needs.release-validate.result == 'success' &&
+      needs.dependency-gate.result == 'success'
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.100.0"
+          components: rustfmt, clippy
+      - name: Python venv
+        uses: ./.github/actions/python-venv
+        with:
+          packages: build twine
+      - name: Publish to PyPI
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          export PATH="/tmp/py-venv/bin:${PATH}"
+          VERSION="${TAG#v}"
+          PYPI_VERSION="$(printf '%s' "$VERSION" | tr -d '-')"
+          if curl --fail --silent --output /dev/null "https://pypi.org/pypi/hashsigs/${PYPI_VERSION}/json"; then
+            echo "hashsigs ${PYPI_VERSION} is already on PyPI; nothing to do."
+            exit 0
+          fi
+          OIDC_RESPONSE="$(curl --fail-with-body --silent --show-error \
+            --header "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=pypi")"
+          OIDC_JWT="$(printf '%s' "$OIDC_RESPONSE" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("value",""))')"
+          if [ -z "$OIDC_JWT" ]; then
+            echo "ERROR: GitHub did not return an OIDC token for PyPI." >&2
+            exit 1
+          fi
+          export OIDC_JWT
+          PAYLOAD="$(python3 -c 'import json,os; print(json.dumps({"token": os.environ["OIDC_JWT"]}))')"
+          RESPONSE="$(curl --fail-with-body --silent --show-error \
+            --request POST \
+            --header "Content-Type: application/json" \
+            --data "$PAYLOAD" \
+            https://pypi.org/_/oidc/mint-token)"
+          MATURIN_PYPI_TOKEN="$(printf '%s' "$RESPONSE" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("token",""))')"
+          if [ -z "$MATURIN_PYPI_TOKEN" ]; then
+            echo "ERROR: PyPI token mint returned no token." >&2
+            exit 1
+          fi
+          python3 -m build --outdir /tmp/dist .
+          python3 bin/check-wheel.py /tmp/dist
+          TWINE_USERNAME=__token__ TWINE_PASSWORD="$MATURIN_PYPI_TOKEN" \
+            twine upload --non-interactive /tmp/dist/*
+
+  publish-crates:
+    needs: [release-tag, tag-gate, release-validate, dependency-gate, publish-npm, publish-pypi]
+    runs-on: ubuntu-latest
+    environment: crates
+    if: >-
+      github.repository_owner == 'QuipNetwork' &&
+      github.ref_type == 'tag' &&
+      needs.release-tag.outputs.semver == 'true' &&
+      needs.tag-gate.result == 'success' &&
+      needs.release-validate.result == 'success' &&
+      needs.dependency-gate.result == 'success' &&
+      needs.publish-npm.result == 'success' &&
+      needs.publish-pypi.result == 'success'
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.100.0"
+      - name: Publish to crates.io
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#v}"
+          if curl --fail --silent --output /dev/null \
+            --header "User-Agent: hashsigs-rs-release (https://github.com/QuipNetwork/hashsigs-rs)" \
+            "https://crates.io/api/v1/crates/hashsigs-rs/${VERSION}"; then
+            echo "hashsigs-rs ${VERSION} is already on crates.io; nothing to do."
+            exit 0
+          fi
+          OIDC_RESPONSE="$(curl --fail-with-body --silent --show-error \
+            --header "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=crates.io")"
+          OIDC_JWT="$(printf '%s' "$OIDC_RESPONSE" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("value",""))')"
+          if [ -z "$OIDC_JWT" ]; then
+            echo "ERROR: GitHub did not return an OIDC token for crates.io." >&2
+            exit 1
+          fi
+          export OIDC_JWT
+          PAYLOAD="$(python3 -c 'import json,os; print(json.dumps({"jwt": os.environ["OIDC_JWT"]}))')"
+          RESPONSE="$(curl --fail-with-body --silent --show-error \
+            --request POST \
+            --header "Content-Type: application/json" \
+            --header "User-Agent: hashsigs-rs-release (https://github.com/QuipNetwork/hashsigs-rs)" \
+            --data "$PAYLOAD" \
+            https://crates.io/api/v1/trusted_publishing/tokens)"
+          CARGO_REGISTRY_TOKEN="$(printf '%s' "$RESPONSE" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("token",""))')"
+          if [ -z "$CARGO_REGISTRY_TOKEN" ]; then
+            echo "ERROR: crates.io token exchange returned no token." >&2
+            exit 1
+          fi
+          export CARGO_REGISTRY_TOKEN
+          cargo publish --locked -p hashsigs-rs
+          curl --silent --show-error --request DELETE \
+            --header "Authorization: ${CARGO_REGISTRY_TOKEN}" \
+            --header "User-Agent: hashsigs-rs-release (https://github.com/QuipNetwork/hashsigs-rs)" \
+            https://crates.io/api/v1/trusted_publishing/tokens \
+            || echo "WARN: token revocation failed; the token expires within 30 minutes"
 

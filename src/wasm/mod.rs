@@ -121,7 +121,7 @@ mod tests {
         fixture_entry_opt, fixture_pair, load_fixture_file, stateful_signer_fixture_path,
         TestKeyMode,
     };
-    use crate::shrincs::{Keys, PublicKey as SignerPublicKey, ShrincsSigner};
+    use crate::shrincs::{Keys, PublicKey as SignerPublicKey};
     use crate::ErrorCode;
     #[cfg(all(feature = "wasm-bindings", target_arch = "wasm32"))]
     use wasm_bindgen_test::wasm_bindgen_test;
@@ -138,12 +138,14 @@ mod tests {
         }
     }
 
+    /// Key pair for the flat-serialization tests. It uses a placeholder
+    /// hypertree root, so it runs on every profile without hypertree key
+    /// generation; byte round trips do not depend on the root being real.
     fn signing_key_and_public_key() -> (Keys, SignerPublicKey) {
-        ShrincsSigner::keygen::<SelectedProfile, NUM_CHAINS, NUM_LAYERS>(
+        crate::test_support::stateful_only_key::<SelectedProfile, NUM_CHAINS>(
             b"wasm verifier test seed",
             4,
         )
-        .unwrap()
     }
 
     #[cfg(all(feature = "wasm-bindings", target_arch = "wasm32"))]
@@ -359,6 +361,26 @@ mod tests {
         ));
     }
 
+    // `.unwrap_err()`/`error.code` on the rejection path needs a real JS
+    // engine (see the comment on `sphincs_plus_c_noble_keygen_rejects_wrong_length_seed`
+    // above) — wasm32-gated.
+    #[cfg(all(feature = "wasm-bindings", target_arch = "wasm32"))]
+    #[wasm_bindgen_test]
+    fn sphincs_plus_c_noble_sign_rejects_a_root_that_does_not_match_the_seeds() {
+        let keys = super::sphincs_plus_c_keygen(&[0x44u8; 32]).unwrap();
+        let mut secret_key = keys.secret_key();
+        // Byte 96 is the first byte of the root (sk 0..32, prf 32..64, pk 64..96).
+        secret_key[96] ^= 0x01;
+        let err = expect_err(super::sphincs_plus_c_sign(&[0x01u8; 32], &secret_key));
+        assert_eq!(
+            js_sys::Reflect::get(&err, &JsValue::from_str("code"))
+                .unwrap()
+                .as_string()
+                .unwrap(),
+            ErrorCode::ImportInvalid.as_str(),
+        );
+    }
+
     #[cfg(feature = "wasm-bindings")]
     #[test]
     fn sphincs_plus_c_noble_keygen_is_deterministic_for_the_same_seed() {
@@ -419,30 +441,13 @@ mod tests {
             &message,
             &public_key_commitment
         ));
-    }
-
-    #[cfg(feature = "wasm-bindings")]
-    #[test]
-    fn shrincs_noble_verify_rejects_wrong_public_key_commitment() {
-        let seed = [0x55u8; 32];
-        let keys = super::shrincs_keygen(&seed, 4).unwrap();
-        let mut secret_key = keys.secret_key();
-        let real_commitment = keys.public_key_commitment();
-
-        let message = [0x05u8; 32].to_vec();
-        let signature = super::shrincs_sign(&message, &mut secret_key).unwrap();
-        assert!(super::shrincs_verify(
-            &signature,
-            &message,
-            &real_commitment
-        ));
 
         // The envelope carries the full PublicKey; `shrincsVerify` must check
         // that it actually hashes to the supplied commitment, not just that
         // the signature verifies under whatever PublicKey it happens to
         // carry. A wrong-but-well-formed 32-byte commitment must fail even
         // though the signature and message are untouched.
-        let mut wrong_commitment = real_commitment.clone();
+        let mut wrong_commitment = public_key_commitment.clone();
         wrong_commitment[0] ^= 1;
         assert!(!super::shrincs_verify(
             &signature,

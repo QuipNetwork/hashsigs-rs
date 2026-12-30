@@ -113,8 +113,8 @@ that authority, not a one-shot ticket.
 2. **Rotation doesn't decrement `stateless_signatures_used`.** The deleted
    port did. The stateless recovery signature that authorizes each rotation
    isn't counted against the budget either. This is benign:
-   `STATELESS_SIGNATURE_LIMIT` (2^18 to 2^20 depending on profile) is a policy
-   cap on an effectively unlimited SPHINCS+C stateless key, and rotations are
+   `STATELESS_SIGNATURE_LIMIT` caps the SPHINCS+C stateless key at the
+   profile's stateless budget (2^18 or 2^20 signatures), and rotations are
    rare relative to that budget.
 
 3. **Leaf-bitmap word PDAs are orphaned on rotation.** They're not closed or
@@ -127,8 +127,13 @@ that authority, not a one-shot ticket.
 The example targets the `128s` profile (`profile-128s-q18` on
 `hashsigs-rs`). A 256s stateless signature is ~30 KB, which exceeds the
 Solana transaction Maximum Transmission Unit (1,232 bytes) and would need
-delivery staged across several transactions. The 128s profile keeps
-signatures small enough to fit a single instruction.
+delivery staged across several transactions. The 128s profile makes
+signatures much smaller, but no signed action fits one transaction on a
+live cluster: a stateless signature is 5,704 B, and a stateful action's
+instruction data carries the 164-byte public key and a signature of at
+least 1,092 B, which together already exceed the MTU. The example has no
+staging path: its action instructions take the signature as instruction
+data.
 
 Build with:
 

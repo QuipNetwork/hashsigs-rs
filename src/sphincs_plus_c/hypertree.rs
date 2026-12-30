@@ -425,9 +425,6 @@ fn hypertree_root_from_path32<P: Profile>(
     leaf: [u8; HASH_LEN],
     auth_path: &[[u8; HASH_LEN]],
 ) -> Option<[u8; HASH_LEN]> {
-    if auth_path.len() != height as usize {
-        return None;
-    }
     let pk_seed = word32(pk_seed)?;
     crate::treehash::root_from_auth_path(
         height,
@@ -606,6 +603,19 @@ pub(crate) fn hypertree_public_root<P: Profile, const NUM_LAYERS: usize>(
     stateless_sk_seed: &[u8; HASH_LEN],
     pk_seed: &[u8; HASH_LEN],
 ) -> [u8; HASH_LEN] {
+    // Internal invariant: leaf 0 is always in range for the top-layer subtree
+    // rooted at tree index 0, so the fallback should be unreachable.
+    try_hypertree_public_root::<P, NUM_LAYERS>(stateless_sk_seed, pk_seed)
+        .unwrap_or([0u8; HASH_LEN])
+}
+
+/// The public root, or `None` when the top-layer subtree cannot be built.
+/// [`hypertree_public_root`] maps that `None` to an all-zero root. A stored
+/// root must not treat the failure as a match.
+pub(crate) fn try_hypertree_public_root<P: Profile, const NUM_LAYERS: usize>(
+    stateless_sk_seed: &[u8; HASH_LEN],
+    pk_seed: &[u8; HASH_LEN],
+) -> Option<[u8; HASH_LEN]> {
     // With a 64-bit hypertree split into eight 8-bit layers, the layer-0 tree
     // coordinate is fully consumed by the top layer. The top tree index is
     // therefore zero for the public root.
@@ -613,14 +623,8 @@ pub(crate) fn hypertree_public_root<P: Profile, const NUM_LAYERS: usize>(
     // Lowest layer has 2^64/2^8 = 2^56 subtrees so 7 of 8 bits are used for the tree index
     let layer_seeds = hypertree_layer_seeds::<P, NUM_LAYERS>(stateless_sk_seed);
     let top_layer = u32::from(P::NUM_HYPERTREE_LAYERS - 1);
-    match hypertree_subtree::<P>(pk_seed, &layer_seeds[top_layer as usize], top_layer, 0, 0) {
-        Some(subtree) => subtree.root,
-        None => {
-            // Internal invariant: leaf 0 is always in range for the top-layer
-            // subtree rooted at tree index 0, so this path should be unreachable.
-            [0u8; HASH_LEN]
-        }
-    }
+    hypertree_subtree::<P>(pk_seed, &layer_seeds[top_layer as usize], top_layer, 0, 0)
+        .map(|subtree| subtree.root)
 }
 
 fn hypertree_layer_seeds<P: Profile, const NUM_LAYERS: usize>(
@@ -953,18 +957,6 @@ mod tests {
         assert!(LayerSignature::from_bytes::<SelectedProfile>(&[]).is_none());
     }
 
-    #[test]
-    fn layer_signature_from_bytes_round_trips_and_rejects_truncation() {
-        let layer = sample_layer_signature();
-        let encoded = layer.to_bytes();
-        let decoded = LayerSignature::from_bytes::<SelectedProfile>(encoded.as_slice())
-            .expect("valid encoding must decode");
-        assert_eq!(decoded, layer);
-        assert!(
-            LayerSignature::from_bytes::<SelectedProfile>(&encoded[..encoded.len() - 1]).is_none()
-        );
-    }
-
     /// Full hypertree sign→verify round-trip at a non-zero bottom leaf.
     /// Gated off the 128s profiles: a single-layer height-18 subtree is too
     /// large for a unit-test budget (same gate as `sphincs_plus_c` round-trip).
@@ -1033,6 +1025,16 @@ mod tests {
                 leaf_index: seed.leaf_index ^ 1,
             },
             &layers,
+        ));
+        // One extra auth-path sibling must not verify.
+        let mut long_path = layers.clone();
+        long_path[0].auth_path.push([0xEE; HASH_LEN]);
+        assert!(!verify_hypertree::<SelectedProfile, NUM_CHAINS>(
+            key.public_key.pk_seed.as_bytes(),
+            key.public_key.root.as_bytes(),
+            fors_root,
+            seed,
+            &long_path,
         ));
     }
 

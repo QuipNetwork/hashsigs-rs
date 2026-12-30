@@ -17,6 +17,9 @@ This file records changes to this project, in the
   known-answer test generator in `proofs/easycrypt/kat`. The feature is
   off by default, and default builds do not change.
 
+- `sphincs_plus_c::Key::root_matches_seeds` recomputes the hypertree root
+  from the seeds and compares it with the stored root.
+
 - Explicit-leaf stateful signing on the wasm surface: `shrincsSignAtLeaf`
   (commitment-bound, like `shrincsSign`) and `shrincsSignStatefulRawAt`
   (signs the message as-is, for callers whose canonical hashes already bind
@@ -62,6 +65,27 @@ This file records changes to this project, in the
   hashsigs-solidity, are copied across.
 
 ### Changed
+
+- The development toolchain is Rust 1.100.0, up from 1.95.0. The
+  `rust-toolchain.toml` pin and the CI images move together. The minimum
+  supported Rust version stays 1.95, and the `msrv` job now forces that
+  compiler so the pin cannot replace it. The Solana dependencies move to
+  `solana-program` 5.2 and `solana-program-test` 4.4, which need the newer
+  compiler. That update removes `k256` 0.13 and `crypto-bigint` 0.5.5 from
+  the lockfile, so `deny.toml` no longer ignores RUSTSEC-2026-0387. The
+  `solana` feature of `hashsigs-rs` now depends on `solana-program` 5.2. In
+  the Solana program, `Sign` reads the rent sysvar on-chain as before. A
+  native build uses the default rent, because the 5.x SDK does not serve
+  sysvars outside the Solana runtime.
+
+- Under the 128s profiles, the tests that run a full key generation or a
+  stateless signature are ignored, because each takes minutes. CI skips them
+  and verifies the committed 128s vectors, including a new test that sends
+  the committed stateless vector through the public verifier entry point on
+  the keccak profiles. Run the ignored tests locally with `-- --ignored`, or
+  with `INCLUDE_IGNORED_128S=1 bin/test-shrincs-profiles.sh`. Tests that only
+  need a stateful key now build one without the hypertree, so they run on
+  every profile.
 
 - The FORS message digest binds to the profile. Both digest regimes hash
   `P::PROFILE_ID` into the preimage, which is now
@@ -132,6 +156,28 @@ This file records changes to this project, in the
   `from_bytes::<P>` constructor for the profile they target.
 
 ### Fixed
+
+- `sphincsPlusCSign` on the wasm surface and `sphincs_plus_c_sign` in the
+  Python extension check the secret key before signing. Both recompute
+  the hypertree root from the seeds and raise `ERR_IMPORT_INVALID` on a
+  mismatch, the same check `shrincsImportSigningKey` already made. The
+  binding-level `sphincs_plus_c_sign` trusts its `Key` argument and does
+  not recompute the root. Persisted bytes must go through
+  `sphincs_plus_c_import_secret_key`. Rust callers import once and sign
+  many times. The wasm and Python wrappers take bytes and import on every
+  call, and they reject a wrong-length message before that import.
+
+- The shared helper `root_from_auth_path` now rejects an auth path longer
+  than the tree height. Before this change, the helper walked the first
+  `height` siblings and ignored the rest. The hypertree and FORS verifiers
+  already required an exact path length before they called the helper.
+  Verification results for those two verifiers do not change. The stateful
+  UXMSS verifier reads its leaf index from `Signature::leaf_index`. That
+  method returns `None` when the path length does not fit in `u32`.
+  Otherwise the method returns the path length. A signature for leaf `n`
+  carries `n` siblings. New tests check that the verifier rejects a path
+  with a sibling added or removed, and a leaf past the verifier budget.
+  The wire format stays the same.
 
 - The `hashsigs` wheel carries a `manylinux` platform tag again. The build
   moved from the maturin command line to `python -m build`, which builds the
