@@ -281,14 +281,8 @@ pub fn prepare_stateless_delegation<P: Profile>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::profiles::selected::{SelectedProfile, NUM_CHAINS, NUM_LAYERS};
+    use crate::profiles::selected::{SelectedProfile, NUM_CHAINS};
     use crate::shrincs::signature::encode_stateless_envelope;
-    use crate::shrincs::signer::ShrincsSigner;
-
-    fn keypair(seed: &[u8]) -> (crate::shrincs::Keys, PublicKey) {
-        ShrincsSigner::keygen::<SelectedProfile, NUM_CHAINS, NUM_LAYERS>(seed, 4)
-            .expect("keygen must succeed for a valid seed/budget")
-    }
 
     /// Key pair with a placeholder hypertree root, for tests that never sign
     /// statelessly. It runs on every profile because it skips the hypertree
@@ -364,13 +358,11 @@ mod tests {
     )]
     #[test]
     fn prepare_stateless_delegation_rejects_a_mismatched_commitment() {
-        let (signing_key, public_key) =
-            keypair(b"dispatch prepare_stateless_delegation wrong commitment");
-        let hash = [0x77u8; HASH_LEN];
-        let signature =
-            ShrincsSigner::sign_stateless_raw::<SelectedProfile, NUM_LAYERS>(&signing_key, &hash)
-                .expect("sign");
-        let envelope = encode_stateless_envelope(&public_key, &signature);
+        let (_, public_key) = crate::shrincs::test_fixtures::shared::keypair();
+        let envelope = encode_stateless_envelope(
+            public_key,
+            crate::shrincs::test_fixtures::shared::stateless_raw_signature(),
+        );
 
         let mut wrong_commitment = [0u8; HASH_LEN];
         wrong_commitment.copy_from_slice(&public_key.public_key_commitment);
