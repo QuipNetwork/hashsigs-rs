@@ -245,7 +245,7 @@ Thrown errors carry a stable `error.code`, typed as `ShrincsErrorCode`:
 ## Security
 
 Seed entropy and one-time-leaf handling are the caller's responsibility. See
-[SECURITY.md](https://github.com/QuipNetwork/hashsigs-rs/-/blob/main/SECURITY.md)
+[SECURITY.md](https://github.com/QuipNetwork/hashsigs-rs/blob/main/SECURITY.md)
 for the operational rules for holding and persisting key material.
 
 ## License
