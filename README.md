@@ -19,7 +19,7 @@ Core Rust hash-signature workspace with:
 
 This crate is the reference signer: it generates the golden vectors that
 anchor the Solidity verifier in
-[`hashsigs-solidity`](https://gitlab.com/quip.network/hashsigs-solidity).
+[`hashsigs-solidity`](https://github.com/QuipNetwork/hashsigs-solidity).
 
 ## The SHRINCS construction
 
