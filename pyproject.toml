@@ -26,7 +26,7 @@ classifiers = [
 dynamic = ["version"]
 
 [project.urls]
-Repository = "https://gitlab.com/quip.network/hashsigs-rs"
+Repository = "https://github.com/QuipNetwork/hashsigs-rs"
 
 [tool.maturin]
 # This file sits at the REPOSITORY root, not in py/, on purpose. maturin

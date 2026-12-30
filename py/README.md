@@ -1,7 +1,7 @@
 # hashsigs
 
 Hash-based signatures for Python: SHRINCS and SPHINCS+C, backed by the audited
-[`hashsigs-rs`](https://gitlab.com/quip.network/hashsigs-rs) crate.
+[`hashsigs-rs`](https://github.com/QuipNetwork/hashsigs-rs) crate.
 
 SHRINCS is a two-path construction. One committed key carries a cheap bounded
 stateful path for normal use, and an expensive unbounded stateless path for
