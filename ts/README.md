@@ -1,7 +1,7 @@
 # @quip.network/hashsigs-wasm
 
 SHRINCS hash-based signatures for Node.js and the browser, compiled from the
-audited [`hashsigs-rs`](https://gitlab.com/quip.network/hashsigs-rs) Rust crate
+audited [`hashsigs-rs`](https://github.com/QuipNetwork/hashsigs-rs) Rust crate
 to WebAssembly. The same signatures verify on-chain against the Solidity and
 Solana verifiers.
 
@@ -245,7 +245,7 @@ Thrown errors carry a stable `error.code`, typed as `ShrincsErrorCode`:
 ## Security
 
 Seed entropy and one-time-leaf handling are the caller's responsibility. See
-[SECURITY.md](https://gitlab.com/quip.network/hashsigs-rs/-/blob/main/SECURITY.md)
+[SECURITY.md](https://github.com/QuipNetwork/hashsigs-rs/-/blob/main/SECURITY.md)
 for the operational rules for holding and persisting key material.
 
 ## License
