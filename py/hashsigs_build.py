@@ -128,10 +128,38 @@ def _ensure_workspace_members(profiles: list[dict]) -> None:
 
     insert = "".join(f'\n    "{w}",' for w in missing)
     text = text[: match.end()] + insert + text[match.end() :]
+    pinned = _external_packages()
     manifest.write_text(text)
+    # maturin trimmed Cargo.lock along with the workspace, so the profile crates
+    # need entries again. `--workspace` leaves every locked version alone.
+    subprocess.run(["cargo", "update", "--workspace"], cwd=ROOT, check=True)
+    added = sorted(_external_packages() - pinned)
+    if added:
+        raise RuntimeError(
+            "the profile crates need packages that this source distribution's "
+            f"Cargo.lock does not pin: {added}. Refusing to build versions "
+            "nobody locked."
+        )
     print(
         f"hashsigs: added {len(missing)} profile crates to the workspace", flush=True
     )
+
+
+def _external_packages() -> set[tuple[str, str, str]]:
+    """The (name, version, source) of every non-local package in Cargo.lock.
+
+    Parsed by hand because ``tomllib`` needs Python 3.11 and this backend
+    supports 3.9. Cargo writes the file, one ``key = "value"`` per line.
+    """
+    lock = ROOT / "Cargo.lock"
+    if not lock.is_file():
+        raise RuntimeError(f"{lock} is missing, so dependency versions are not pinned")
+    packages = set()
+    for block in lock.read_text().split("[[package]]")[1:]:
+        fields = dict(re.findall(r'^(name|version|source) = "([^"]*)"$', block, re.M))
+        if "source" in fields:
+            packages.add((fields["name"], fields["version"], fields["source"]))
+    return packages
 
 
 def _build_extensions(profiles: list[dict]) -> None:
@@ -149,8 +177,10 @@ def _build_extensions(profiles: list[dict]) -> None:
         crate = profile["crate"]
         ext = profile["ext"]
         print(f"hashsigs: building {profile['key']} -> {ext}", flush=True)
+        # --locked: an out-of-date Cargo.lock stops the build. The maturin run
+        # that follows uses the same lock file, which this has just checked.
         subprocess.run(
-            ["cargo", "build", "--release", "-p", crate],
+            ["cargo", "build", "--release", "--locked", "-p", crate],
             cwd=ROOT,
             check=True,
         )

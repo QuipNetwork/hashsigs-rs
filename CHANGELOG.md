@@ -125,6 +125,10 @@ This file records changes to this project, in the
   enabled, a fixed priority order decides which one that is. Name a profile
   module's own alias to pin one explicitly.
 
+- A source install of the `hashsigs` PyPI distribution builds only the
+  dependency versions that its `Cargo.lock` pins, and fails if it would need
+  any other.
+
 - The PyPI distribution builds through `py/hashsigs_build.py`, a PEP 517
   backend that compiles one extension per profile and stages them into the
   package before delegating to maturin. `python -m build` and `pip install .`

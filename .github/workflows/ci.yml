@@ -399,7 +399,7 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="${CARGO_HOME}/bin:${PATH}"
-          cargo semver-checks check-release --default-features --features solana --features heap-buffers --features wasm-bindings --features parallel
+          bin/semver-check.sh --default-features --features solana --features heap-buffers --features wasm-bindings --features parallel
 
   ts-conformance:
     runs-on: [self-hosted, linux, amd64, docker]
@@ -500,6 +500,9 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="/tmp/py-venv/bin:${PATH}"
+          # maturin writes the sdist with an unlocked cargo call, which would
+          # update an out-of-date Cargo.lock silently. Fail on it here instead.
+          cargo metadata --locked --format-version 1 >/dev/null
           python3 -m build --outdir /tmp/dist .
           python3 bin/check-wheel.py /tmp/dist
           python3 -m pip install --quiet --force-reinstall /tmp/dist/*.whl
@@ -808,6 +811,9 @@ jobs:
             echo "ERROR: PyPI token mint returned no token." >&2
             exit 1
           fi
+          # maturin writes the sdist with an unlocked cargo call, which would
+          # update an out-of-date Cargo.lock silently. Fail on it here instead.
+          cargo metadata --locked --format-version 1 >/dev/null
           python3 -m build --outdir /tmp/dist .
           python3 bin/check-wheel.py /tmp/dist
           TWINE_USERNAME=__token__ TWINE_PASSWORD="$MATURIN_PYPI_TOKEN" \
