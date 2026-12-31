@@ -941,38 +941,27 @@ mod stateful_core_tests {
     }
 
     #[test]
-    fn tampered_auth_path_node_is_rejected() {
+    fn tampered_auth_path_node_or_chain_value_is_rejected() {
         let max = 8u32;
         let key = test_key(b"tamper-auth", max);
         let pk = flat_public_key(&key);
         let message = b"tamper auth path";
-        let mut sig = sign_stateful_raw_at_leaf::<SelectedProfile, NUM_CHAINS>(&key, 4, message)
+        let sig = sign_stateful_raw_at_leaf::<SelectedProfile, NUM_CHAINS>(&key, 4, message)
             .expect("sign");
         assert!(verify_stateful_unsafe_raw::<SelectedProfile, NUM_CHAINS>(
             &pk, message, &sig
         ));
 
-        sig.auth_path[0][0] ^= 0x01;
+        let mut tampered = sig.clone();
+        tampered.auth_path[0][0] ^= 0x01;
         assert!(!verify_stateful_unsafe_raw::<SelectedProfile, NUM_CHAINS>(
-            &pk, message, &sig
-        ));
-    }
-
-    #[test]
-    fn tampered_chain_value_is_rejected() {
-        let max = 8u32;
-        let key = test_key(b"tamper-chain", max);
-        let pk = flat_public_key(&key);
-        let message = b"tamper chain value";
-        let mut sig = sign_stateful_raw_at_leaf::<SelectedProfile, NUM_CHAINS>(&key, 2, message)
-            .expect("sign");
-        assert!(verify_stateful_unsafe_raw::<SelectedProfile, NUM_CHAINS>(
-            &pk, message, &sig
+            &pk, message, &tampered
         ));
 
-        sig.chains[0][0] ^= 0x01;
+        let mut tampered = sig;
+        tampered.chains[0][0] ^= 0x01;
         assert!(!verify_stateful_unsafe_raw::<SelectedProfile, NUM_CHAINS>(
-            &pk, message, &sig
+            &pk, message, &tampered
         ));
     }
 
@@ -1171,5 +1160,84 @@ mod stateful_core_tests {
         )
         .expect("still reconstructs a root");
         assert_ne!(wrong_root, true_root);
+    }
+}
+
+/// Flat-argument access to the private steps of this module, for the
+/// EasyCrypt known-answer tests in `proofs/easycrypt`.
+#[cfg(feature = "kat-trace")]
+pub(crate) mod kat_access {
+    use super::*;
+
+    pub(crate) fn chain<P: Profile>(
+        pk_seed: &[u8; HASH_LEN],
+        leaf_index: u32,
+        chain_index: u32,
+        walk: ChainWalk,
+    ) -> [u8; HASH_LEN] {
+        stateful_chain_no_mask::<P>(
+            pk_seed,
+            StatefulChainCtx {
+                leaf_index,
+                chain_index,
+            },
+            walk,
+        )
+    }
+
+    pub(crate) fn chain_secret<P: Profile>(
+        sk_seed: &[u8; HASH_LEN],
+        pk_seed: &[u8; HASH_LEN],
+        leaf_index: u32,
+        chain_index: u32,
+    ) -> [u8; HASH_LEN] {
+        stateful_chain_secret::<P>(sk_seed, pk_seed, leaf_index, chain_index)
+    }
+
+    pub(crate) fn wots_pk_hash<P: Profile, const NUM_CHAINS: usize>(
+        sk_seed: &[u8; HASH_LEN],
+        pk_seed: &[u8; HASH_LEN],
+        leaf_index: u32,
+    ) -> [u8; HASH_LEN] {
+        stateful_wots_pk_hash::<P, NUM_CHAINS>(sk_seed, pk_seed, leaf_index)
+    }
+
+    pub(crate) fn sign_wots_c<P: Profile>(
+        sk_seed: &[u8; HASH_LEN],
+        prf_seed: &[u8; HASH_LEN],
+        pk_seed: &[u8; HASH_LEN],
+        leaf_index: u32,
+        message: &[u8],
+    ) -> Option<Signature> {
+        sign_stateful_wots_c::<P>(sk_seed, prf_seed, pk_seed, leaf_index, message)
+    }
+
+    pub(crate) fn wots_pk_from_sig<P: Profile, const NUM_CHAINS: usize>(
+        pk_seed: [u8; HASH_LEN],
+        leaf_index: u32,
+        message: &[u8],
+        signature: &Signature,
+    ) -> Option<[u8; HASH_LEN]> {
+        compact_stateful_wots_public_key_from_signature::<P, NUM_CHAINS>(
+            pk_seed, leaf_index, message, signature,
+        )
+    }
+
+    pub(crate) fn root_from_path<P: Profile>(
+        pk_seed: [u8; HASH_LEN],
+        leaf_index: u32,
+        leaf: [u8; HASH_LEN],
+        auth_path: &[[u8; HASH_LEN]],
+    ) -> Option<[u8; HASH_LEN]> {
+        root_from_unbalanced_path::<P>(pk_seed, leaf_index, leaf, auth_path)
+    }
+
+    pub(crate) fn auth_path<P: Profile, const NUM_CHAINS: usize>(
+        sk_seed: &[u8; HASH_LEN],
+        pk_seed: &[u8; HASH_LEN],
+        leaf_index: u32,
+        max_signatures: u32,
+    ) -> Vec<[u8; HASH_LEN]> {
+        stateful_auth_path::<P, NUM_CHAINS>(sk_seed, pk_seed, leaf_index, max_signatures)
     }
 }

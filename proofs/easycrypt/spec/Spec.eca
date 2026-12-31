@@ -1,0 +1,1388 @@
+(* SPDX-License-Identifier: AGPL-3.0-or-later *)
+(* SHRINCS as hashsigs-rs implements it, transcribed from the Rust code.
+
+   Every operator has the name and the parameter order of the Rust function
+   that it transcribes, and its comment names that function. A byte is an
+   integer in [0, 256). A byte string is a list of bytes. *)
+require import AllCore List IntDiv.
+require import Search.
+
+type bytes = int list.
+
+(* ------------------------------------------------------------------ *)
+(* The abstract primitive and the parameters                          *)
+(* ------------------------------------------------------------------ *)
+
+(* Keccak-256. Every hash of the Keccak profiles is this function. *)
+op keccak256 : bytes -> bytes.
+
+(* The constants of the trait Profile. *)
+op PROFILE_NAME              : bytes.
+op PROFILE_ID                : bytes.
+op HASH_TRUNC_LEN            : int.
+op STATELESS_SIGNATURE_LIMIT : int.
+op HYPERTREE_HEIGHT          : int.
+op NUM_HYPERTREE_LAYERS      : int.
+op FORS_TREE_HEIGHT          : int.
+op NUM_FORS_TREES            : int.
+op WOTS_CHAIN_LEN            : int.
+op NUM_WOTS_CHAINS           : int.
+op FORS_C_MAX_GRIND_COUNTER  : int.
+op WOTS_TARGET_SUM           : int.
+
+(* ------------------------------------------------------------------ *)
+(* Helpers: hash/ops.rs, and the big-endian integer encodings          *)
+(* ------------------------------------------------------------------ *)
+
+op HASH_LEN = 32.
+
+(* x.to_be_bytes() at a width of n bytes. requires: 0 <= x < 256 ^ n *)
+op int_to_bytes (x n : int) : bytes =
+  mkseq (fun i => x %/ 256 ^ (n - 1 - i) %% 256) n.
+
+(* u32::to_be_bytes and u64::to_be_bytes *)
+op be32 (x : int) : bytes = int_to_bytes x 4.
+op be64 (x : int) : bytes = int_to_bytes x 8.
+
+(* u32::from_be_bytes and u64::from_be_bytes *)
+op int_from_bytes (bs : bytes) : int = foldl (fun acc b => acc * 256 + b) 0 bs.
+
+(* Bit i of input. Bit 0 is the most significant bit of byte 0. *)
+op bit_at (input : bytes) (i : int) : int =
+  nth 0 input (i %/ 8) %/ 2 ^ (7 - i %% 8) %% 2.
+
+(* read_bits: the bit_len bits from start_bit, most significant first. None
+   if one of them lies past the end of input. *)
+op read_bits (input : bytes) (start_bit bit_len : int) : int option =
+  if 0 < bit_len /\ size input * 8 < start_bit + bit_len then None
+  else Some (foldl (fun acc i => acc * 2 + bit_at input (start_bit + i)) 0 (range 0 bit_len)).
+
+(* read_bits32 *)
+op read_bits32 (input : bytes) (start_bit bit_len : int) : int option =
+  if 32 < bit_len then None else read_bits input start_bit bit_len.
+
+(* read_bits64 *)
+op read_bits64 (input : bytes) (start_bit bit_len : int) : int option =
+  if 64 < bit_len then None else read_bits input start_bit bit_len.
+
+(* base_w_digit: digit `index` of a digest in base w, for w = 16 or w = 256.
+   A base-16 digit is a nibble, the high nibble first. *)
+op base_w_digit (w : int) (digest : bytes) (index : int) : int =
+  if w = 256 then nth 0 digest index
+  else
+    let byte = nth 0 digest (index %/ 2) in
+    if index %% 2 = 0 then byte %/ 16 else byte %% 16.
+
+(* base_w16_digit *)
+op base_w16_digit (digest : bytes) (index : int) : int = base_w_digit 16 digest index.
+
+(* wots_digest_bytes: the digest bytes that the WOTS-C digits use. *)
+op wots_digest_bytes : int =
+  (NUM_WOTS_CHAINS * (if WOTS_CHAIN_LEN = 256 then 8 else 4) + 7) %/ 8.
+
+(* word32 *)
+op word32 (input : bytes) : bytes option =
+  if size input = HASH_LEN then Some input else None.
+
+(* hash_packed: the scheme hash over the concatenation of parts. *)
+op hash_packed (parts : bytes list) : bytes = keccak256 (flatten parts).
+
+(* keccak_packed: the EVM-domain hash. It is the scheme hash of the Keccak
+   profiles. *)
+op keccak_packed (parts : bytes list) : bytes = keccak256 (flatten parts).
+
+(* mask_hash: zero the bytes after HASH_TRUNC_LEN. *)
+op mask_hash (hash : bytes) : bytes =
+  take HASH_TRUNC_LEN hash ++ nseq (HASH_LEN - HASH_TRUNC_LEN) 0.
+
+(* hash_node: the scheme hash, truncated to the node width of the profile. *)
+op hash_node (parts : bytes list) : bytes = mask_hash (hash_packed parts).
+
+(* derive32 *)
+op derive32 (domain seed data : bytes) : bytes = hash_packed [domain; seed; data].
+
+(* PROFILE_ID is keccak256(PROFILE_NAME). Rust computes it at build time. *)
+op profile_id_matches_name : bool = keccak_packed [PROFILE_NAME] = PROFILE_ID.
+
+(* ------------------------------------------------------------------ *)
+(* Solidity ABI encoding: abi.rs                                       *)
+(* ------------------------------------------------------------------ *)
+
+(* word_from_u32 and word_from_usize: one 32-byte big-endian word. *)
+op word_from_u32 (value : int) : bytes = nseq 28 0 ++ be32 value.
+op word_from_usize (value : int) : bytes = nseq 24 0 ++ be64 value.
+
+(* pad_len: the zero bytes that round len up to a multiple of 32. *)
+op pad_len (len : int) : int = (HASH_LEN - len %% HASH_LEN) %% HASH_LEN.
+
+(* encode_bytes: Solidity `bytes`, the length word, the data, zero padding. *)
+op encode_bytes (data : bytes) : bytes =
+  word_from_usize (size data) ++ data ++ nseq (pad_len (size data)) 0.
+
+(* encode_bytes32_array: Solidity `bytes32[]`. *)
+op encode_bytes32_array (items : bytes list) : bytes =
+  word_from_usize (size items) ++ flatten items.
+
+(* The offset of each element from `start`, for elements of these sizes. *)
+op offsets (start : int) (sizes : int list) : int list =
+  (foldl (fun (st : int * int list) (n : int) => (st.`1 + n, rcons st.`2 st.`1))
+     (start, []) sizes).`2.
+
+(* encode_dynamic_array: an array of dynamic elements, already encoded. The
+   offsets count from the end of the length word. *)
+op encode_dynamic_array (elements : bytes list) : bytes =
+  word_from_usize (size elements)
+  ++ flatten (map word_from_usize (offsets (size elements * HASH_LEN) (map size elements)))
+  ++ flatten elements.
+
+(* Field: a static word, or a dynamic field that is already encoded. *)
+type field = [ Static of bytes | Dynamic of bytes ].
+
+op field_tail (f : field) : bytes =
+  with f = Static _  => []
+  with f = Dynamic b => b.
+
+op field_head (f : field) (offset : int) : bytes =
+  with f = Static w  => w
+  with f = Dynamic _ => word_from_usize offset.
+
+(* encode_tuple: the head words, then the dynamic fields. *)
+op encode_tuple (fields : field list) : bytes =
+  let tails = map field_tail fields in
+  let heads = offsets (size fields * HASH_LEN) (map size tails) in
+  flatten (map (fun (p : field * int) => field_head p.`1 p.`2) (zip fields heads))
+  ++ flatten tails.
+
+(* The wire types. The record fields carry a prefix for each type, because
+   no two records may share a projection name. *)
+
+(* wots_c::Signature *)
+type wots_sig = {
+  wc_randomizer : bytes;
+  wc_counter    : int;
+  wc_chains     : bytes list;
+}.
+
+(* shrincs::Signature, the stateful UXMSS signature *)
+type stateful_sig = {
+  sf_randomizer : bytes;
+  sf_counter    : int;
+  sf_chains     : bytes list;
+  sf_auth_path  : bytes list;
+}.
+
+(* fors_c::Entry *)
+type fors_entry = {
+  fe_secret_leaf : bytes;
+  fe_auth_path   : bytes list;
+}.
+
+(* fors_c::Signature *)
+type fors_sig = {
+  fs_randomizer : bytes;
+  fs_counter    : int;
+  fs_entries    : fors_entry list;
+}.
+
+(* hypertree::LayerSignature *)
+type layer_sig = {
+  ls_pk_hash   : bytes;
+  ls_wots      : wots_sig;
+  ls_auth_path : bytes list;
+}.
+
+(* sphincs_plus_c::Signature, the stateless signature *)
+type stateless_sig = {
+  sl_fors   : fors_sig;
+  sl_layers : layer_sig list;
+}.
+
+(* shrincs::PublicKey, the public-key bundle *)
+type public_key = {
+  pk_stateful   : bytes;
+  pk_commitment : bytes;
+  pk_seed       : bytes;
+  pk_root       : bytes;
+}.
+
+(* wots_c::Signature::to_bytes *)
+op wots_sig_to_bytes (s : wots_sig) : bytes =
+  encode_tuple [
+    Dynamic (encode_bytes s.`wc_randomizer);
+    Static (word_from_u32 s.`wc_counter);
+    Dynamic (encode_dynamic_array (map encode_bytes s.`wc_chains))].
+
+(* shrincs::Signature::encode_body *)
+op stateful_sig_body (s : stateful_sig) : bytes =
+  encode_tuple [
+    Static s.`sf_randomizer;
+    Static (word_from_u32 s.`sf_counter);
+    Dynamic (encode_bytes32_array s.`sf_chains);
+    Dynamic (encode_bytes32_array s.`sf_auth_path)].
+
+(* shrincs::Signature::to_bytes *)
+op stateful_sig_to_bytes (s : stateful_sig) : bytes =
+  encode_tuple [Dynamic (stateful_sig_body s)].
+
+(* fors_c::Entry::to_bytes *)
+op fors_entry_to_bytes (e : fors_entry) : bytes =
+  encode_tuple [
+    Dynamic (encode_bytes e.`fe_secret_leaf);
+    Dynamic (encode_dynamic_array (map encode_bytes e.`fe_auth_path))].
+
+(* fors_c::Signature::to_bytes *)
+op fors_sig_to_bytes (s : fors_sig) : bytes =
+  encode_tuple [
+    Dynamic (encode_bytes s.`fs_randomizer);
+    Static (word_from_u32 s.`fs_counter);
+    Dynamic (encode_dynamic_array (map fors_entry_to_bytes s.`fs_entries))].
+
+(* hypertree::LayerSignature::to_bytes *)
+op layer_sig_to_bytes (s : layer_sig) : bytes =
+  encode_tuple [
+    Dynamic (encode_bytes s.`ls_pk_hash);
+    Dynamic (wots_sig_to_bytes s.`ls_wots);
+    Dynamic (encode_dynamic_array (map encode_bytes s.`ls_auth_path))].
+
+(* sphincs_plus_c::Signature::encode_body *)
+op stateless_sig_body (s : stateless_sig) : bytes =
+  encode_tuple [
+    Dynamic (fors_sig_to_bytes s.`sl_fors);
+    Dynamic (encode_dynamic_array (map layer_sig_to_bytes s.`sl_layers))].
+
+(* sphincs_plus_c::Signature::to_bytes *)
+op stateless_sig_to_bytes (s : stateless_sig) : bytes =
+  encode_tuple [Dynamic (stateless_sig_body s)].
+
+(* shrincs::PublicKey::encode_body *)
+op public_key_body (pk : public_key) : bytes =
+  encode_tuple [
+    Dynamic (encode_bytes pk.`pk_stateful);
+    Dynamic (encode_bytes pk.`pk_commitment);
+    Dynamic (encode_bytes pk.`pk_seed);
+    Dynamic (encode_bytes pk.`pk_root)].
+
+(* shrincs::PublicKey::to_bytes *)
+op public_key_to_bytes (pk : public_key) : bytes =
+  encode_tuple [Dynamic (public_key_body pk)].
+
+(* encode_stateful_envelope *)
+op encode_stateful_envelope (pk : public_key) (s : stateful_sig) : bytes =
+  encode_tuple [Dynamic (public_key_body pk); Dynamic (stateful_sig_body s)].
+
+(* encode_stateless_envelope *)
+op encode_stateless_envelope (pk : public_key) (s : stateless_sig) : bytes =
+  encode_tuple [Dynamic (public_key_body pk); Dynamic (stateless_sig_body s)].
+
+(* sphincs_plus_c::encode_public_key: pk_seed || root *)
+op encode_public_key (pk_seed hypertree_root : bytes) : bytes = pk_seed ++ hypertree_root.
+
+(* encode_stateful_public_key: pk_seed || root || be32 max_signatures *)
+op encode_stateful_public_key (pk_seed root : bytes) (max_signatures : int) : bytes =
+  pk_seed ++ root ++ be32 max_signatures.
+
+(* ------------------------------------------------------------------ *)
+(* Address words: hash/address.rs                                      *)
+(* ------------------------------------------------------------------ *)
+
+op ADDRESS_TYPE_WOTS_HASH  = 0.
+op ADDRESS_TYPE_WOTS_PK    = 1.
+op ADDRESS_TYPE_TREE       = 2.
+op ADDRESS_TYPE_FORS_TREE  = 3.
+op ADDRESS_TYPE_FORS_ROOTS = 4.
+
+(* address_word32: layer(4) 0(4) tree(8) type(4) keypair(4) chain(4) step(4) *)
+op address_word32 (layer tree address_type keypair chain step : int) : bytes =
+  be32 layer ++ nseq 4 0 ++ be64 tree ++ be32 address_type ++ be32 keypair
+  ++ be32 chain ++ be32 step.
+
+(* wots_address_base: the type, chain, and step stay zero. *)
+op wots_address_base (layer tree keypair : int) : bytes =
+  be32 layer ++ nseq 4 0 ++ be64 tree ++ nseq 4 0 ++ be32 keypair ++ nseq 8 0.
+
+(* wots_pk_address_word *)
+op wots_pk_address_word (layer tree keypair : int) : bytes =
+  address_word32 layer tree ADDRESS_TYPE_WOTS_PK keypair 0 0.
+
+(* wots_chain_address_word: set the chain and the step of a base word. *)
+op wots_chain_address_word (address_base : bytes) (chain_index step : int) : bytes =
+  take 24 address_base ++ be32 chain_index ++ be32 step.
+
+(* fors_address_word. The low word is (node_height << 32) | low_index.
+   requires: low_index < 2 ^ 32, so that | is + *)
+op fors_address_word (tree_index leaf_index node_height low_index : int) : bytes =
+  nseq 8 0 ++ be64 tree_index ++ be32 ADDRESS_TYPE_FORS_TREE ++ be32 leaf_index
+  ++ be64 (node_height * 2 ^ 32 + low_index).
+
+(* fors_roots_address_word *)
+op fors_roots_address_word (tree_index leaf_index : int) : bytes =
+  address_word32 0 tree_index ADDRESS_TYPE_FORS_ROOTS leaf_index 0 0.
+
+(* hypertree_address_word. requires: parent_index < 2 ^ 32 *)
+op hypertree_address_word (layer tree_index node_height parent_index : int) : bytes =
+  be32 layer ++ nseq 4 0 ++ be64 tree_index ++ be32 ADDRESS_TYPE_TREE ++ nseq 4 0
+  ++ be64 (node_height * 2 ^ 32 + parent_index).
+
+(* ------------------------------------------------------------------ *)
+(* Domain tags: the byte strings of the b"..." literals of the Rust code *)
+(* ------------------------------------------------------------------ *)
+
+(* "uxmss-wots-chain" *)
+op TAG_UXMSS_WOTS_CHAIN : bytes = [117; 120; 109; 115; 115; 45; 119; 111; 116; 115; 45; 99; 104; 97; 105; 110].
+
+(* "uxmss-wots-chain-secret" *)
+op TAG_UXMSS_WOTS_CHAIN_SECRET : bytes = [117; 120; 109; 115; 115; 45; 119; 111; 116; 115; 45; 99; 104; 97; 105; 110; 45; 115; 101; 99; 114; 101; 116].
+
+(* "uxmss-wots-pk" *)
+op TAG_UXMSS_WOTS_PK : bytes = [117; 120; 109; 115; 115; 45; 119; 111; 116; 115; 45; 112; 107].
+
+(* "uxmss-wots-randomizer" *)
+op TAG_UXMSS_WOTS_RANDOMIZER : bytes = [117; 120; 109; 115; 115; 45; 119; 111; 116; 115; 45; 114; 97; 110; 100; 111; 109; 105; 122; 101; 114].
+
+(* "uxmss-wots-digits" *)
+op TAG_UXMSS_WOTS_DIGITS : bytes = [117; 120; 109; 115; 115; 45; 119; 111; 116; 115; 45; 100; 105; 103; 105; 116; 115].
+
+(* "uxmss-node" *)
+op TAG_UXMSS_NODE : bytes = [117; 120; 109; 115; 115; 45; 110; 111; 100; 101].
+
+(* "uxmss-empty-tail" *)
+op TAG_UXMSS_EMPTY_TAIL : bytes = [117; 120; 109; 115; 115; 45; 101; 109; 112; 116; 121; 45; 116; 97; 105; 108].
+
+(* "wots-c-chain" *)
+op TAG_WOTS_C_CHAIN : bytes = [119; 111; 116; 115; 45; 99; 45; 99; 104; 97; 105; 110].
+
+(* "wots-c-secret" *)
+op TAG_WOTS_C_SECRET : bytes = [119; 111; 116; 115; 45; 99; 45; 115; 101; 99; 114; 101; 116].
+
+(* "wots-c-pk" *)
+op TAG_WOTS_C_PK : bytes = [119; 111; 116; 115; 45; 99; 45; 112; 107].
+
+(* "wots-c-msg" *)
+op TAG_WOTS_C_MSG : bytes = [119; 111; 116; 115; 45; 99; 45; 109; 115; 103].
+
+(* "wots-c-randomizer" *)
+op TAG_WOTS_C_RANDOMIZER : bytes = [119; 111; 116; 115; 45; 99; 45; 114; 97; 110; 100; 111; 109; 105; 122; 101; 114].
+
+(* "fors-digest" *)
+op TAG_FORS_DIGEST : bytes = [102; 111; 114; 115; 45; 100; 105; 103; 101; 115; 116].
+
+(* "fors-randomizer" *)
+op TAG_FORS_RANDOMIZER : bytes = [102; 111; 114; 115; 45; 114; 97; 110; 100; 111; 109; 105; 122; 101; 114].
+
+(* "fors-sk" *)
+op TAG_FORS_SK : bytes = [102; 111; 114; 115; 45; 115; 107].
+
+(* "fors-leaf" *)
+op TAG_FORS_LEAF : bytes = [102; 111; 114; 115; 45; 108; 101; 97; 102].
+
+(* "fors-node" *)
+op TAG_FORS_NODE : bytes = [102; 111; 114; 115; 45; 110; 111; 100; 101].
+
+(* "fors-pk" *)
+op TAG_FORS_PK : bytes = [102; 111; 114; 115; 45; 112; 107].
+
+(* "hypertree-node" *)
+op TAG_HYPERTREE_NODE : bytes = [104; 121; 112; 101; 114; 116; 114; 101; 101; 45; 110; 111; 100; 101].
+
+(* "hypertree-layer-seed" *)
+op TAG_HYPERTREE_LAYER_SEED : bytes = [104; 121; 112; 101; 114; 116; 114; 101; 101; 45; 108; 97; 121; 101; 114; 45; 115; 101; 101; 100].
+
+(* "hypertree-leaf-seed" *)
+op TAG_HYPERTREE_LEAF_SEED : bytes = [104; 121; 112; 101; 114; 116; 114; 101; 101; 45; 108; 101; 97; 102; 45; 115; 101; 101; 100].
+
+(* "hypertree-wots-sk-seed" *)
+op TAG_HYPERTREE_WOTS_SK_SEED : bytes = [104; 121; 112; 101; 114; 116; 114; 101; 101; 45; 119; 111; 116; 115; 45; 115; 107; 45; 115; 101; 101; 100].
+
+(* "shrincs-stateful-sk-seed" *)
+op TAG_SHRINCS_STATEFUL_SK_SEED : bytes = [115; 104; 114; 105; 110; 99; 115; 45; 115; 116; 97; 116; 101; 102; 117; 108; 45; 115; 107; 45; 115; 101; 101; 100].
+
+(* "shrincs-stateful-prf-seed" *)
+op TAG_SHRINCS_STATEFUL_PRF_SEED : bytes = [115; 104; 114; 105; 110; 99; 115; 45; 115; 116; 97; 116; 101; 102; 117; 108; 45; 112; 114; 102; 45; 115; 101; 101; 100].
+
+(* "shrincs-stateful-pk-seed" *)
+op TAG_SHRINCS_STATEFUL_PK_SEED : bytes = [115; 104; 114; 105; 110; 99; 115; 45; 115; 116; 97; 116; 101; 102; 117; 108; 45; 112; 107; 45; 115; 101; 101; 100].
+
+(* "shrincs-stateless-sk-seed" *)
+op TAG_SHRINCS_STATELESS_SK_SEED : bytes = [115; 104; 114; 105; 110; 99; 115; 45; 115; 116; 97; 116; 101; 108; 101; 115; 115; 45; 115; 107; 45; 115; 101; 101; 100].
+
+(* "shrincs-stateless-prf-seed" *)
+op TAG_SHRINCS_STATELESS_PRF_SEED : bytes = [115; 104; 114; 105; 110; 99; 115; 45; 115; 116; 97; 116; 101; 108; 101; 115; 115; 45; 112; 114; 102; 45; 115; 101; 101; 100].
+
+(* "shrincs-pk-seed" *)
+op TAG_SHRINCS_PK_SEED : bytes = [115; 104; 114; 105; 110; 99; 115; 45; 112; 107; 45; 115; 101; 101; 100].
+
+(* "shrincs-public-key/" *)
+op TAG_SHRINCS_PUBLIC_KEY : bytes = [115; 104; 114; 105; 110; 99; 115; 45; 112; 117; 98; 108; 105; 99; 45; 107; 101; 121; 47].
+
+(* "shrincs-verify-stateful" *)
+op TAG_SHRINCS_VERIFY_STATEFUL : bytes = [115; 104; 114; 105; 110; 99; 115; 45; 118; 101; 114; 105; 102; 121; 45; 115; 116; 97; 116; 101; 102; 117; 108].
+
+(* "shrincs-verify-stateless" *)
+op TAG_SHRINCS_VERIFY_STATELESS : bytes = [115; 104; 114; 105; 110; 99; 115; 45; 118; 101; 114; 105; 102; 121; 45; 115; 116; 97; 116; 101; 108; 101; 115; 115].
+
+(* ------------------------------------------------------------------ *)
+(* WOTS-C: wots_c/mod.rs, with the stateful binding of uxmss.rs and   *)
+(* the stateless binding of hypertree.rs                               *)
+(* ------------------------------------------------------------------ *)
+
+(* WOTS_C_MAX_GRIND_COUNTER: one budget for every profile. *)
+op WOTS_C_MAX_GRIND_COUNTER : int = 2 ^ 24.
+
+(* wots_chain_walk: `steps` hashes from `value`. The hash at offset i uses
+   the address of step start + i. *)
+op wots_chain_walk (tag pk_seed : bytes) (address_word : int -> bytes)
+    (value : bytes) (start steps : int) : bytes =
+  foldl (fun (out : bytes) (step : int) => hash_node [tag; pk_seed; address_word step; out])
+    value (range start (start + steps)).
+
+(* --- The stateful binding (uxmss.rs) --- *)
+
+(* stateful_chain_no_mask *)
+op stateful_chain (pk_seed : bytes) (leaf_index chain_index : int)
+    (value : bytes) (start steps : int) : bytes =
+  wots_chain_walk TAG_UXMSS_WOTS_CHAIN pk_seed
+    (fun step => address_word32 0 0 ADDRESS_TYPE_WOTS_HASH leaf_index chain_index step)
+    value start steps.
+
+(* stateful_chain_secret *)
+op stateful_chain_secret (sk_seed pk_seed : bytes) (leaf_index chain_index : int) : bytes =
+  hash_packed [TAG_UXMSS_WOTS_CHAIN_SECRET; sk_seed; pk_seed; be32 leaf_index; be32 chain_index].
+
+(* stateful_wots_pk_hash: the leaf of the UXMSS tree. *)
+op stateful_wots_pk_hash (sk_seed pk_seed : bytes) (leaf_index : int) : bytes =
+  hash_node [TAG_UXMSS_WOTS_PK; pk_seed; be32 leaf_index;
+    flatten (mkseq (fun c =>
+      stateful_chain pk_seed leaf_index c
+        (stateful_chain_secret sk_seed pk_seed leaf_index c) 0 (WOTS_CHAIN_LEN - 1))
+      NUM_WOTS_CHAINS)].
+
+(* The message digest of the stateful binding. *)
+op stateful_digest (pk_seed : bytes) (leaf_index : int) (randomizer : bytes)
+    (counter : int) (message : bytes) : bytes =
+  hash_packed [TAG_UXMSS_WOTS_DIGITS; pk_seed; be32 leaf_index; randomizer; be32 counter; message].
+
+op stateful_digits (digest : bytes) : int list =
+  mkseq (fun i => base_w16_digit digest i) NUM_WOTS_CHAINS.
+
+(* sign_stateful_wots_c: grind for the lowest counter whose digits sum to
+   WOTS_TARGET_SUM. The authentication path stays empty. *)
+op sign_stateful_wots_c (sk_seed prf_seed pk_seed : bytes) (leaf_index : int)
+    (message : bytes) : stateful_sig option =
+  let randomizer = hash_packed [TAG_UXMSS_WOTS_RANDOMIZER; prf_seed; be32 leaf_index; message] in
+  let digits_at = fun counter =>
+    stateful_digits (stateful_digest pk_seed leaf_index randomizer counter message) in
+  let found = least_from (fun counter => sumz (digits_at counter) = WOTS_TARGET_SUM)
+                0 WOTS_C_MAX_GRIND_COUNTER in
+  if found = None then None
+  else
+    let counter = oget found in
+    let digits = digits_at counter in
+    Some {| sf_randomizer = randomizer;
+            sf_counter    = counter;
+            sf_chains     = mkseq (fun c =>
+                              stateful_chain pk_seed leaf_index c
+                                (stateful_chain_secret sk_seed pk_seed leaf_index c)
+                                0 (nth 0 digits c)) NUM_WOTS_CHAINS;
+            sf_auth_path  = [] |}.
+
+(* compact_stateful_wots_public_key_from_signature *)
+op stateful_wots_pk_from_sig (pk_seed : bytes) (leaf_index : int) (message : bytes)
+    (s : stateful_sig) : bytes option =
+  let digits = stateful_digits
+                 (stateful_digest pk_seed leaf_index s.`sf_randomizer s.`sf_counter message) in
+  if size s.`sf_chains < NUM_WOTS_CHAINS then None
+  else if sumz digits <> WOTS_TARGET_SUM then None
+  else Some (hash_node [TAG_UXMSS_WOTS_PK; pk_seed; be32 leaf_index;
+    flatten (mkseq (fun c =>
+      let d = nth 0 digits c in
+      stateful_chain pk_seed leaf_index c (nth [] s.`sf_chains c) d (WOTS_CHAIN_LEN - 1 - d))
+      NUM_WOTS_CHAINS)]).
+
+(* --- The stateless binding (hypertree.rs) --- *)
+
+(* stateless_wots_c_secret *)
+op stateless_wots_c_secret (sk_seed : bytes) (chain : int) : bytes =
+  hash_packed [TAG_WOTS_C_SECRET; sk_seed; be32 chain].
+
+(* stateless_wots_c_chain *)
+op stateless_wots_chain (pk_seed : bytes) (layer tree keypair chain : int)
+    (value : bytes) (start steps : int) : bytes =
+  wots_chain_walk TAG_WOTS_C_CHAIN pk_seed
+    (fun step => address_word32 layer tree ADDRESS_TYPE_WOTS_HASH keypair chain step)
+    value start steps.
+
+(* stateless_wots_public_key_hash *)
+op stateless_wots_public_key_hash (pk_seed : bytes) (layer tree keypair : int)
+    (endpoints : bytes list) : bytes =
+  hash_node [TAG_WOTS_C_PK; pk_seed; wots_pk_address_word layer tree keypair;
+             flatten (take NUM_WOTS_CHAINS endpoints)].
+
+(* stateless_wots_c_public_key: the leaf of a hypertree subtree. *)
+op stateless_wots_c_public_key (pk_seed sk_seed : bytes) (layer tree keypair : int) : bytes =
+  stateless_wots_public_key_hash pk_seed layer tree keypair
+    (mkseq (fun c =>
+       stateless_wots_chain pk_seed layer tree keypair c
+         (stateless_wots_c_secret sk_seed c) 0 (WOTS_CHAIN_LEN - 1))
+     NUM_WOTS_CHAINS).
+
+(* stateless_wots_message_digest *)
+op stateless_wots_message_digest (pk_seed expected_pk_hash randomizer : bytes)
+    (counter : int) (message : bytes) : bytes =
+  hash_packed [TAG_WOTS_C_MSG; pk_seed; expected_pk_hash; randomizer; be32 counter; message].
+
+op stateless_digits (digest : bytes) : int list =
+  mkseq (fun i => base_w_digit WOTS_CHAIN_LEN digest i) NUM_WOTS_CHAINS.
+
+(* sign_stateless_wots_c *)
+op sign_stateless_wots_c (pk_seed sk_seed prf_seed : bytes) (layer tree keypair : int)
+    (pk_hash message : bytes) : wots_sig option =
+  let randomizer = hash_packed [TAG_WOTS_C_RANDOMIZER; prf_seed; message] in
+  let digits_at = fun counter =>
+    stateless_digits (take wots_digest_bytes
+      (stateless_wots_message_digest pk_seed pk_hash randomizer counter message)) in
+  let found = least_from (fun counter => sumz (digits_at counter) = WOTS_TARGET_SUM)
+                0 WOTS_C_MAX_GRIND_COUNTER in
+  if found = None then None
+  else
+    let counter = oget found in
+    let digits = digits_at counter in
+    Some {| wc_randomizer = randomizer;
+            wc_counter    = counter;
+            wc_chains     = mkseq (fun c =>
+                              stateless_wots_chain pk_seed layer tree keypair c
+                                (stateless_wots_c_secret sk_seed c) 0 (nth 0 digits c))
+                              NUM_WOTS_CHAINS |}.
+
+(* verify_wots_c32 *)
+op verify_wots_c (pk_seed : bytes) (layer tree keypair : int)
+    (expected_pk_hash message : bytes) (s : wots_sig) : bool =
+  if size s.`wc_chains <> NUM_WOTS_CHAINS \/ HASH_LEN < wots_digest_bytes then false
+  else
+    let digits = stateless_digits
+        (stateless_wots_message_digest pk_seed expected_pk_hash s.`wc_randomizer s.`wc_counter message) in
+    if sumz digits <> WOTS_TARGET_SUM then false
+    else
+      stateless_wots_public_key_hash pk_seed layer tree keypair
+        (mkseq (fun c =>
+           let d = nth 0 digits c in
+           stateless_wots_chain pk_seed layer tree keypair c (nth [] s.`wc_chains c) d
+             (WOTS_CHAIN_LEN - 1 - d))
+         NUM_WOTS_CHAINS)
+      = expected_pk_hash.
+
+(* ------------------------------------------------------------------ *)
+(* UXMSS, the stateful tree: shrincs/uxmss.rs                          *)
+(* ------------------------------------------------------------------ *)
+
+(* Leaf 1 is the leftmost live leaf. Each parent joins one leaf with the
+   subtree to its right. The rightmost subtree is an empty tail. *)
+
+(* stateful_parent_hash *)
+op stateful_parent_hash (pk_seed : bytes) (left_leaf_index : int) (left right : bytes) : bytes =
+  hash_node [TAG_UXMSS_NODE; pk_seed; be32 left_leaf_index; left; right].
+
+(* stateful_empty_tail *)
+op stateful_empty_tail (pk_seed : bytes) (leaf_index : int) : bytes =
+  hash_packed [TAG_UXMSS_EMPTY_TAIL; pk_seed; be32 leaf_index].
+
+(* stateful_subtree_root: the subtree of the leaves leaf_index to
+   max_signatures, built from the right. *)
+op stateful_subtree_root (sk_seed pk_seed : bytes) (leaf_index max_signatures : int) : bytes =
+  foldl (fun (right : bytes) (current : int) =>
+          stateful_parent_hash pk_seed current
+            (stateful_wots_pk_hash sk_seed pk_seed current) right)
+    (stateful_empty_tail pk_seed max_signatures)
+    (rev (range leaf_index (max_signatures + 1))).
+
+(* stateful_auth_path: the subtree to the right of the leaf, then the
+   earlier leaves from right to left. *)
+op stateful_auth_path (sk_seed pk_seed : bytes) (leaf_index max_signatures : int) : bytes list =
+  (if leaf_index < max_signatures
+   then stateful_subtree_root sk_seed pk_seed (leaf_index + 1) max_signatures
+   else stateful_empty_tail pk_seed leaf_index)
+  :: map (fun previous => stateful_wots_pk_hash sk_seed pk_seed previous)
+       (rev (range 1 leaf_index)).
+
+(* root_from_unbalanced_path *)
+op root_from_unbalanced_path (pk_seed : bytes) (leaf_index : int) (leaf : bytes)
+    (auth_path : bytes list) : bytes option =
+  if size auth_path <> leaf_index \/ auth_path = [] then None
+  else Some (foldl (fun (root : bytes) (offset : int) =>
+                     stateful_parent_hash pk_seed (leaf_index - offset - 1)
+                       (nth [] auth_path (offset + 1)) root)
+               (stateful_parent_hash pk_seed leaf_index leaf (head [] auth_path))
+               (range 0 (size auth_path - 1))).
+
+(* sign_stateful_raw_at_leaf. A stateful key is sk_seed, prf_seed,
+   pk_seed, and max_signatures. *)
+op sign_stateful_at_leaf (sk_seed prf_seed pk_seed : bytes) (max_signatures leaf_index : int)
+    (message : bytes) : stateful_sig option =
+  if leaf_index = 0 \/ max_signatures < leaf_index then None
+  else
+    let s = sign_stateful_wots_c sk_seed prf_seed pk_seed leaf_index message in
+    if s = None then None
+    else Some {| sf_randomizer = (oget s).`sf_randomizer;
+                 sf_counter    = (oget s).`sf_counter;
+                 sf_chains     = (oget s).`sf_chains;
+                 sf_auth_path  = stateful_auth_path sk_seed pk_seed leaf_index max_signatures |}.
+
+(* sign_stateful_raw: sign at the leaf counter `next`, and return the
+   signature with the next counter. The counter saturates at 2 ^ 32 - 1. *)
+op sign_stateful_next (sk_seed prf_seed pk_seed : bytes) (max_signatures next : int)
+    (message : bytes) : (stateful_sig * int) option =
+  let s = sign_stateful_at_leaf sk_seed prf_seed pk_seed max_signatures next message in
+  if s = None then None else Some (oget s, min (next + 1) (2 ^ 32 - 1)).
+
+(* uxmss::verify_stateful_unsafe_raw. The leaf index is the length of the
+   authentication path. *)
+op uxmss_verify (pk_seed root : bytes) (max_signatures : int) (message : bytes)
+    (s : stateful_sig) : bool =
+  let leaf_index = size s.`sf_auth_path in
+  if leaf_index <= 0 \/ max_signatures < leaf_index \/ size s.`sf_chains <> NUM_WOTS_CHAINS
+  then false
+  else
+    let pk_hash = stateful_wots_pk_from_sig pk_seed leaf_index message s in
+    if pk_hash = None then false
+    else
+      let computed = root_from_unbalanced_path pk_seed leaf_index (oget pk_hash) s.`sf_auth_path in
+      if computed = None then false else oget computed = root.
+
+(* ------------------------------------------------------------------ *)
+(* Merkle trees: treehash.rs                                           *)
+(* ------------------------------------------------------------------ *)
+
+(* A parent function takes the height of the parent node, its index on
+   that level, and the left and right children. *)
+
+(* x ^ 1 on a non-negative integer *)
+op xor1 (x : int) : int = if x %% 2 = 0 then x + 1 else x - 1.
+
+(* One level up: the parents of a level of nodes. *)
+op tree_level (parent : int -> int -> bytes -> bytes -> bytes) (height : int)
+    (nodes : bytes list) : bytes list =
+  mkseq (fun i => parent height i (nth [] nodes (2 * i)) (nth [] nodes (2 * i + 1)))
+    (size nodes %/ 2).
+
+(* treehash_root_and_auth_path: the root of a tree of 2 ^ height leaves,
+   and the siblings on the path of the selected leaf. The Rust code streams
+   the leaves through a stack. This level-by-level form computes the same
+   nodes. *)
+op treehash (height selected_leaf : int) (leaf_hash : int -> bytes)
+    (parent : int -> int -> bytes -> bytes -> bytes) : bytes * bytes list =
+  let levels = foldl (fun (acc : bytes list list) (h : int) =>
+                        rcons acc (tree_level parent h (last [] acc)))
+                 [mkseq leaf_hash (2 ^ height)] (range 1 (height + 1)) in
+  (head [] (last [] levels),
+   mkseq (fun h => nth [] (nth [] levels h) (xor1 (selected_leaf %/ 2 ^ h))) height).
+
+(* root_from_auth_path *)
+op root_from_auth_path (height leaf_index : int) (leaf : bytes) (auth_path : bytes list)
+    (parent : int -> int -> bytes -> bytes -> bytes) : bytes option =
+  if size auth_path < height then None
+  else Some (foldl (fun (st : bytes * int) (level : int) =>
+                     let sibling = nth [] auth_path level in
+                     let node = if st.`2 %% 2 = 0
+                                then parent (level + 1) (st.`2 %/ 2) st.`1 sibling
+                                else parent (level + 1) (st.`2 %/ 2) sibling st.`1 in
+                     (node, st.`2 %/ 2))
+               (leaf, leaf_index) (range 0 height)).`1.
+
+(* ------------------------------------------------------------------ *)
+(* FORS-C: sphincs_plus_c/fors_c.rs                                    *)
+(* ------------------------------------------------------------------ *)
+
+(* FORS-C signs NUM_FORS_TREES - 1 trees. The signer grinds the counter
+   until the digest opens leaf 0 of the final tree, which it omits. *)
+op signed_trees : int = NUM_FORS_TREES - 1.
+
+op subtree_height : int = HYPERTREE_HEIGHT %/ NUM_HYPERTREE_LAYERS.
+
+(* fors_digest_len: the tree indices, then the hypertree position. *)
+op fors_digest_len : int = (NUM_FORS_TREES * FORS_TREE_HEIGHT + HYPERTREE_HEIGHT + 7) %/ 8.
+
+op FORS_DIGEST_CAPACITY : int = 2 * HASH_LEN.
+
+(* fors_digest_bytes: one hash if the digest fits, else one hash for each
+   32-byte block with a block counter. Zero bytes fill the capacity. *)
+op fors_digest_bytes (pk_seed hypertree_root randomizer : bytes) (counter : int)
+    (message : bytes) : bytes =
+  let digest =
+    if fors_digest_len <= HASH_LEN
+    then take fors_digest_len
+           (hash_packed [TAG_FORS_DIGEST; PROFILE_ID; pk_seed; hypertree_root; randomizer;
+                         be32 counter; message])
+    else take fors_digest_len (flatten (mkseq (fun block =>
+           hash_packed [TAG_FORS_DIGEST; PROFILE_ID; pk_seed; hypertree_root; randomizer;
+                        be32 counter; message; be32 block])
+           ((fors_digest_len + HASH_LEN - 1) %/ HASH_LEN))) in
+  digest ++ nseq (FORS_DIGEST_CAPACITY - fors_digest_len) 0.
+
+(* fors_digest: the hypertree tree index and leaf index, and the digest. *)
+op fors_digest (pk_seed hypertree_root message randomizer : bytes) (counter : int)
+    : (int * int * bytes) option =
+  let index_bits = NUM_FORS_TREES * FORS_TREE_HEIGHT in
+  let tree_bits = HYPERTREE_HEIGHT - subtree_height in
+  let digest = fors_digest_bytes pk_seed hypertree_root randomizer counter message in
+  let tree_index = read_bits64 digest index_bits tree_bits in
+  let leaf_index = read_bits32 digest (index_bits + tree_bits) subtree_height in
+  if tree_index = None \/ leaf_index = None then None
+  else Some (oget tree_index, oget leaf_index, digest).
+
+(* signer_fors_digest: the hypertree position, the leaf index of each
+   signed tree, and whether the final tree opens leaf 0. *)
+op signer_fors_digest (pk_seed hypertree_root randomizer : bytes) (counter : int)
+    (message : bytes) : (int * int * int list * bool) option =
+  let digest = fors_digest_bytes pk_seed hypertree_root randomizer counter message in
+  let indices = mkseq (fun t => read_bits32 digest (t * FORS_TREE_HEIGHT) FORS_TREE_HEIGHT)
+                  signed_trees in
+  let final = read_bits32 digest (signed_trees * FORS_TREE_HEIGHT) FORS_TREE_HEIGHT in
+  let index_bits = NUM_FORS_TREES * FORS_TREE_HEIGHT in
+  let tree_bits = HYPERTREE_HEIGHT - subtree_height in
+  let tree_index = read_bits64 digest index_bits tree_bits in
+  let leaf_index = read_bits32 digest (index_bits + tree_bits) subtree_height in
+  if has (fun (o : int option) => o = None) indices \/ final = None
+     \/ tree_index = None \/ leaf_index = None
+  then None
+  else Some (oget tree_index, oget leaf_index, map oget indices, oget final = 0).
+
+(* The low address index of a FORS leaf: (fors_tree << height) + leaf. *)
+op fors_tree_leaf (fors_tree leaf : int) : int = fors_tree * 2 ^ FORS_TREE_HEIGHT + leaf.
+
+(* fors_leaf_secret *)
+op fors_leaf_secret (pk_seed sk_seed : bytes) (tree_index leaf_index fors_tree leaf : int) : bytes =
+  hash_packed [TAG_FORS_SK; sk_seed; pk_seed;
+               fors_address_word tree_index leaf_index 0 (fors_tree_leaf fors_tree leaf)].
+
+(* fors_leaf_hash_from_secret *)
+op fors_leaf_hash_from_secret (pk_seed : bytes) (tree_index leaf_index fors_tree leaf : int)
+    (secret : bytes) : bytes =
+  hash_node [TAG_FORS_LEAF; pk_seed;
+             fors_address_word tree_index leaf_index 0 (fors_tree_leaf fors_tree leaf); secret].
+
+(* fors_leaf_hash *)
+op fors_leaf_hash (pk_seed sk_seed : bytes) (tree_index leaf_index fors_tree leaf : int) : bytes =
+  fors_leaf_hash_from_secret pk_seed tree_index leaf_index fors_tree leaf
+    (fors_leaf_secret pk_seed sk_seed tree_index leaf_index fors_tree leaf).
+
+(* The parent function of FORS tree fors_tree. *)
+op fors_parent (pk_seed : bytes) (tree_index leaf_index fors_tree : int)
+    (node_height parent_index : int) (left right : bytes) : bytes =
+  hash_node [TAG_FORS_NODE; pk_seed;
+             fors_address_word tree_index leaf_index node_height
+               (fors_tree * 2 ^ (FORS_TREE_HEIGHT - node_height) + parent_index);
+             left; right].
+
+(* fors_tree_root_and_auth_path: the root, the revealed secret, and the path. *)
+op fors_tree_root_and_auth_path (pk_seed sk_seed : bytes) (tree_index leaf_index fors_tree leaf : int)
+    : bytes * bytes * bytes list =
+  let tree = treehash FORS_TREE_HEIGHT leaf
+               (fun index => fors_leaf_hash pk_seed sk_seed tree_index leaf_index fors_tree index)
+               (fors_parent pk_seed tree_index leaf_index fors_tree) in
+  (tree.`1, fors_leaf_secret pk_seed sk_seed tree_index leaf_index fors_tree leaf, tree.`2).
+
+(* fors_public_key_hash *)
+op fors_public_key_hash (pk_seed : bytes) (tree_index leaf_index : int) (roots : bytes list) : bytes =
+  hash_node [TAG_FORS_PK; pk_seed; fors_roots_address_word tree_index leaf_index; flatten roots].
+
+(* fors_entry_root32, with hash_fors_leaf32. *)
+op fors_entry_root (pk_seed : bytes) (tree_index leaf_index fors_tree leaf : int)
+    (e : fors_entry) : bytes option =
+  if size pk_seed <> HASH_LEN \/ size e.`fe_secret_leaf <> HASH_LEN then None
+  else root_from_auth_path FORS_TREE_HEIGHT leaf
+         (fors_leaf_hash_from_secret pk_seed tree_index leaf_index fors_tree leaf e.`fe_secret_leaf)
+         e.`fe_auth_path (fors_parent pk_seed tree_index leaf_index fors_tree).
+
+(* verify_fors_c_and_return_root: the FORS public key, and the hypertree
+   position that the digest selects. *)
+op verify_fors_c (pk_seed hypertree_root message : bytes) (s : fors_sig)
+    : (bytes * int * int) option =
+  let d = fors_digest pk_seed hypertree_root message s.`fs_randomizer s.`fs_counter in
+  if size s.`fs_entries <> signed_trees \/ d = None then None
+  else
+    let tree_index = (oget d).`1 in
+    let leaf_index = (oget d).`2 in
+    let digest = (oget d).`3 in
+    if read_bits32 digest (signed_trees * FORS_TREE_HEIGHT) FORS_TREE_HEIGHT <> Some 0 then None
+    else
+      let roots = mkseq (fun t =>
+                    let e = nth witness s.`fs_entries t in
+                    let leaf = read_bits32 digest (t * FORS_TREE_HEIGHT) FORS_TREE_HEIGHT in
+                    if size e.`fe_auth_path <> FORS_TREE_HEIGHT \/ leaf = None then None
+                    else fors_entry_root pk_seed tree_index leaf_index t (oget leaf) e)
+                  signed_trees in
+      if has (fun (o : bytes option) => o = None) roots then None
+      else Some (fors_public_key_hash pk_seed tree_index leaf_index (map oget roots),
+                 tree_index, leaf_index).
+
+(* sign_fors_c. A stateless key is sk_seed, prf_seed, pk_seed, and the
+   hypertree root. The result is the FORS public key, the signature, and
+   the hypertree position. *)
+op sign_fors_c (sk_seed prf_seed pk_seed hypertree_root message : bytes)
+    : (bytes * fors_sig * int * int) option =
+  let randomizer = hash_packed [TAG_FORS_RANDOMIZER; prf_seed; message] in
+  let found = least_from (fun counter =>
+                let d = signer_fors_digest pk_seed hypertree_root randomizer counter message in
+                if d = None then false else (oget d).`4)
+                0 FORS_C_MAX_GRIND_COUNTER in
+  if found = None then None
+  else
+    let counter = oget found in
+    let d = oget (signer_fors_digest pk_seed hypertree_root randomizer counter message) in
+    let trees = mkseq (fun t =>
+                  fors_tree_root_and_auth_path pk_seed sk_seed d.`1 d.`2 t (nth 0 d.`3 t))
+                  signed_trees in
+    Some (fors_public_key_hash pk_seed d.`1 d.`2 (map (fun (x : bytes * bytes * bytes list) => x.`1) trees),
+          {| fs_randomizer = randomizer;
+             fs_counter    = counter;
+             fs_entries    = map (fun (x : bytes * bytes * bytes list) =>
+                               {| fe_secret_leaf = x.`2; fe_auth_path = x.`3 |}) trees |},
+          d.`1, d.`2).
+
+(* ------------------------------------------------------------------ *)
+(* The hypertree: sphincs_plus_c/hypertree.rs                          *)
+(* ------------------------------------------------------------------ *)
+
+(* hypertree_layer_seeds: one seed for each layer, from the stateless
+   sk_seed. The layer number enters as one byte. *)
+op hypertree_layer_seeds (sk_seed : bytes) : bytes list =
+  mkseq (fun layer => derive32 TAG_HYPERTREE_LAYER_SEED sk_seed [layer]) NUM_HYPERTREE_LAYERS.
+
+(* hypertree_leaf_seeds: the leaf seed and the WOTS-C secret seed. *)
+op hypertree_leaf_seeds (layer_seed : bytes) (tree leaf : int) : bytes * bytes =
+  let leaf_seed = derive32 TAG_HYPERTREE_LEAF_SEED layer_seed (be64 tree ++ be32 leaf) in
+  (leaf_seed, derive32 TAG_HYPERTREE_WOTS_SK_SEED leaf_seed []).
+
+(* hypertree_leaf: the WOTS-C public-key hash at a position. *)
+op hypertree_leaf (pk_seed layer_seed : bytes) (layer tree leaf : int) : bytes =
+  stateless_wots_c_public_key pk_seed (hypertree_leaf_seeds layer_seed tree leaf).`2 layer tree leaf.
+
+(* The parent function of the subtree `tree` of a layer. *)
+op hypertree_parent (pk_seed : bytes) (layer tree : int) (node_height parent_index : int)
+    (left right : bytes) : bytes =
+  hash_node [TAG_HYPERTREE_NODE; pk_seed; hypertree_address_word layer tree node_height parent_index;
+             left; right].
+
+op valid_subtree_height : bool = 0 < subtree_height /\ subtree_height < 32.
+
+(* hypertree_subtree: the root, the selected leaf, and its path. *)
+op hypertree_subtree (pk_seed layer_seed : bytes) (layer tree selected_leaf : int)
+    : (bytes * bytes * bytes list) option =
+  if !valid_subtree_height \/ 2 ^ subtree_height <= selected_leaf then None
+  else
+    let t = treehash subtree_height selected_leaf
+              (fun leaf => hypertree_leaf pk_seed layer_seed layer tree leaf)
+              (hypertree_parent pk_seed layer tree) in
+    Some (t.`1, hypertree_leaf pk_seed layer_seed layer tree selected_leaf, t.`2).
+
+(* hypertree_root_from_path32 *)
+op hypertree_root_from_path (pk_seed : bytes) (layer tree_index leaf_index : int)
+    (leaf : bytes) (auth_path : bytes list) : bytes option =
+  if size auth_path <> subtree_height \/ size pk_seed <> HASH_LEN then None
+  else root_from_auth_path subtree_height leaf_index leaf auth_path
+         (hypertree_parent pk_seed layer tree_index).
+
+(* verify_hypertree: each layer signs the root of the layer below, at the
+   position that the layer below fixes. The top layer must end at tree 0. *)
+op verify_hypertree (pk_seed expected_root fors_root : bytes) (tree_index leaf_index : int)
+    (layers : layer_sig list) : bool =
+  if size layers <> NUM_HYPERTREE_LAYERS \/ !valid_subtree_height then false
+  else
+  let final = foldl (fun (st : (bytes * int * int) option) (layer : int) =>
+      if st = None then None
+      else
+        let current = (oget st).`1 in
+        let tree = (oget st).`2 in
+        let leaf = (oget st).`3 in
+        let ls = nth witness layers layer in
+        if 2 ^ subtree_height <= leaf \/ size ls.`ls_auth_path <> subtree_height then None
+        else if !verify_wots_c pk_seed layer tree leaf ls.`ls_pk_hash current ls.`ls_wots then None
+        else
+          let next = hypertree_root_from_path pk_seed layer tree leaf ls.`ls_pk_hash ls.`ls_auth_path in
+          if next = None then None
+          else Some (oget next, tree %/ 2 ^ subtree_height, tree %% 2 ^ subtree_height))
+      (Some (fors_root, tree_index, leaf_index)) (range 0 NUM_HYPERTREE_LAYERS) in
+  if final = None then false
+  else (oget final).`2 = 0 /\ (oget final).`1 = expected_root.
+
+(* sign_hypertree *)
+op sign_hypertree (sk_seed prf_seed pk_seed fors_root : bytes) (bottom_tree bottom_leaf : int)
+    : layer_sig list option =
+  let seeds = hypertree_layer_seeds sk_seed in
+  let final = foldl (fun (st : (layer_sig list * bytes * int * int) option) (layer : int) =>
+      if st = None then None
+      else
+        let s = oget st in
+        let sub = hypertree_subtree pk_seed (nth [] seeds layer) layer s.`3 s.`4 in
+        if sub = None then None
+        else
+          let wots_sk = (hypertree_leaf_seeds (nth [] seeds layer) s.`3 s.`4).`2 in
+          let w = sign_stateless_wots_c pk_seed wots_sk prf_seed layer s.`3 s.`4 (oget sub).`2 s.`2 in
+          if w = None then None
+          else Some (rcons s.`1 {| ls_pk_hash = (oget sub).`2;
+                                   ls_wots = oget w;
+                                   ls_auth_path = (oget sub).`3 |},
+                     (oget sub).`1, s.`3 %/ 2 ^ subtree_height, s.`3 %% 2 ^ subtree_height))
+      (Some ([], fors_root, bottom_tree, bottom_leaf)) (range 0 NUM_HYPERTREE_LAYERS) in
+  if !valid_subtree_height \/ final = None then None else Some (oget final).`1.
+
+(* hypertree_public_root: the root of subtree 0 of the top layer. *)
+op hypertree_public_root (sk_seed pk_seed : bytes) : bytes =
+  let top = NUM_HYPERTREE_LAYERS - 1 in
+  let sub = hypertree_subtree pk_seed (nth [] (hypertree_layer_seeds sk_seed) top) top 0 0 in
+  if sub = None then nseq HASH_LEN 0 else (oget sub).`1.
+
+(* ------------------------------------------------------------------ *)
+(* SPHINCS+C: sphincs_plus_c/mod.rs                                    *)
+(* ------------------------------------------------------------------ *)
+
+(* keygen_from_master_seed: sk_seed, prf_seed, pk_seed, and the root. *)
+op keygen_from_master_seed (seed : bytes) : bytes * bytes * bytes * bytes =
+  let sk  = derive32 TAG_SHRINCS_STATELESS_SK_SEED seed [] in
+  let prf = derive32 TAG_SHRINCS_STATELESS_PRF_SEED seed [] in
+  let pk  = derive32 TAG_SHRINCS_PK_SEED seed [] in
+  (sk, prf, pk, hypertree_public_root sk pk).
+
+(* sign: FORS-C, then the hypertree over the FORS public key. *)
+op sphincs_sign (sk_seed prf_seed pk_seed hypertree_root message : bytes) : stateless_sig option =
+  let f = sign_fors_c sk_seed prf_seed pk_seed hypertree_root message in
+  if f = None then None
+  else
+    let layers = sign_hypertree sk_seed prf_seed pk_seed (oget f).`1 (oget f).`3 (oget f).`4 in
+    if layers = None then None
+    else Some {| sl_fors = (oget f).`2; sl_layers = oget layers |}.
+
+(* verify, with verify_raw *)
+op sphincs_verify (pk_seed hypertree_root message : bytes) (s : stateless_sig) : bool =
+  if s.`sl_layers = [] then false
+  else
+    let f = verify_fors_c pk_seed hypertree_root message s.`sl_fors in
+    if f = None then false
+    else verify_hypertree pk_seed hypertree_root (oget f).`1 (oget f).`2 (oget f).`3 s.`sl_layers.
+
+(* ------------------------------------------------------------------ *)
+(* ABI decoding: abi.rs, and the decode and from_bytes of each type    *)
+(* ------------------------------------------------------------------ *)
+
+(* Every top-level decoder of the crate ends with a re-encoding check: it
+   returns x only if encoding x gives the input back. The decoders below
+   follow the offsets as AbiReader does, check the same length bounds, and
+   end with the same check. That check implies the bounds checks, the
+   padding checks, and the order checks of AbiReader, so they are left out. *)
+
+(* read_bytes32 *)
+op read_word (data : bytes) (pos : int) : bytes option =
+  if pos < 0 \/ size data < pos + HASH_LEN then None else Some (take HASH_LEN (drop pos data)).
+
+(* read_usize: the top 24 bytes of the word are zero. *)
+op read_usize (data : bytes) (pos : int) : int option =
+  obind (fun (w : bytes) =>
+           if take 24 w = nseq 24 0 then Some (int_from_bytes (drop 24 w)) else None)
+    (read_word data pos).
+
+(* read_u32: the top 28 bytes of the word are zero. *)
+op read_u32 (data : bytes) (pos : int) : int option =
+  obind (fun (w : bytes) =>
+           if take 28 w = nseq 28 0 then Some (int_from_bytes (drop 28 w)) else None)
+    (read_word data pos).
+
+(* decode_offset *)
+op decode_offset (data : bytes) (base head : int) : int option =
+  omap (fun offset => base + offset) (read_usize data head).
+
+(* read_bytes_at: a length word, then the data. *)
+op read_bytes_at (data : bytes) (start : int) : bytes option =
+  obind (fun len =>
+           if size data < start + HASH_LEN + len then None
+           else Some (take len (drop (start + HASH_LEN) data)))
+    (read_usize data start).
+
+(* decode_bytes *)
+op decode_bytes (data : bytes) (base head : int) : bytes option =
+  obind (read_bytes_at data) (decode_offset data base head).
+
+(* decode_bytes32_field *)
+op decode_bytes32_field (data : bytes) (base head : int) : bytes option =
+  obind (fun (b : bytes) => if size b = HASH_LEN then Some b else None)
+    (decode_bytes data base head).
+
+(* Some of every element, or None. *)
+op all_some ['a] (xs : 'a option list) : 'a list option =
+  if has (fun (o : 'a option) => o = None) xs then None else Some (map oget xs).
+
+(* decode_dynamic_array: at most max_len elements, each at its offset. *)
+op decode_dynamic_array ['a] (data : bytes) (base head max_len : int)
+    (decode_element : int -> 'a option) : 'a list option =
+  obind (fun start =>
+    obind (fun len =>
+      if max_len < len then None
+      else
+        let elements_base = start + HASH_LEN in
+        all_some (mkseq (fun i =>
+          obind decode_element (decode_offset data elements_base (elements_base + HASH_LEN * i)))
+          len))
+      (read_usize data start))
+    (decode_offset data base head).
+
+(* decode_array_bytes32: at most max_len words in a row. *)
+op decode_array_bytes32 (data : bytes) (base head max_len : int) : bytes list option =
+  obind (fun start =>
+    obind (fun len =>
+      if max_len < len then None
+      else all_some (mkseq (fun i => read_word data (start + HASH_LEN + HASH_LEN * i)) len))
+      (read_usize data start))
+    (decode_offset data base head).
+
+(* decode_array_bytes, then collect_hash_words: every element has 32 bytes. *)
+op decode_array_words (data : bytes) (base head max_len : int) : bytes list option =
+  obind (fun (items : bytes list) =>
+           if all (fun (b : bytes) => size b = HASH_LEN) items then Some items else None)
+    (decode_dynamic_array data base head max_len (read_bytes_at data)).
+
+op MAX_STATEFUL_SIGNATURES_LIMIT : int = 4096.
+
+(* wots_c::Signature::decode *)
+op wots_sig_decode (data : bytes) (base : int) : wots_sig option =
+  obind (fun randomizer =>
+    obind (fun counter =>
+      omap (fun chains =>
+             {| wc_randomizer = randomizer; wc_counter = counter; wc_chains = chains |})
+        (decode_array_words data base (base + 64) NUM_WOTS_CHAINS))
+      (read_u32 data (base + 32)))
+    (decode_bytes32_field data base base).
+
+(* shrincs::Signature::decode *)
+op stateful_sig_decode (data : bytes) (base : int) : stateful_sig option =
+  obind (fun randomizer =>
+    obind (fun counter =>
+      obind (fun chains =>
+        omap (fun path =>
+               {| sf_randomizer = randomizer; sf_counter = counter;
+                  sf_chains = chains; sf_auth_path = path |})
+          (decode_array_bytes32 data base (base + 96) MAX_STATEFUL_SIGNATURES_LIMIT))
+        (decode_array_bytes32 data base (base + 64) NUM_WOTS_CHAINS))
+      (read_u32 data (base + 32)))
+    (read_word data base).
+
+(* fors_c::Entry::decode *)
+op fors_entry_decode (data : bytes) (base : int) : fors_entry option =
+  obind (fun secret =>
+    omap (fun path => {| fe_secret_leaf = secret; fe_auth_path = path |})
+      (decode_array_words data base (base + 32) FORS_TREE_HEIGHT))
+    (decode_bytes32_field data base base).
+
+(* fors_c::Signature::decode *)
+op fors_sig_decode (data : bytes) (base : int) : fors_sig option =
+  obind (fun randomizer =>
+    obind (fun counter =>
+      omap (fun entries =>
+             {| fs_randomizer = randomizer; fs_counter = counter; fs_entries = entries |})
+        (decode_dynamic_array data base (base + 64) NUM_FORS_TREES (fors_entry_decode data)))
+      (read_u32 data (base + 32)))
+    (decode_bytes32_field data base base).
+
+(* hypertree::LayerSignature::decode *)
+op layer_sig_decode (data : bytes) (base : int) : layer_sig option =
+  obind (fun wots_start =>
+    obind (fun pk_hash =>
+      obind (fun wots =>
+        omap (fun path => {| ls_pk_hash = pk_hash; ls_wots = wots; ls_auth_path = path |})
+          (decode_array_words data base (base + 64) subtree_height))
+        (wots_sig_decode data wots_start))
+      (decode_bytes32_field data base base))
+    (decode_offset data base (base + 32)).
+
+(* sphincs_plus_c::Signature::decode *)
+op stateless_sig_decode (data : bytes) (base : int) : stateless_sig option =
+  obind (fun fors_start =>
+    obind (fun fors =>
+      omap (fun layers => {| sl_fors = fors; sl_layers = layers |})
+        (decode_dynamic_array data base (base + 32) NUM_HYPERTREE_LAYERS (layer_sig_decode data)))
+      (fors_sig_decode data fors_start))
+    (decode_offset data base base).
+
+(* shrincs::PublicKey::decode *)
+op public_key_decode (data : bytes) (base : int) : public_key option =
+  obind (fun stateful =>
+    obind (fun commitment =>
+      obind (fun seed =>
+        omap (fun root => {| pk_stateful = stateful; pk_commitment = commitment;
+                             pk_seed = seed; pk_root = root |})
+          (decode_bytes data base (base + 96)))
+        (decode_bytes data base (base + 64)))
+      (decode_bytes data base (base + 32)))
+    (decode_bytes data base base).
+
+(* The re-encoding check of every top-level decoder. *)
+op canonical ['a] (encode : 'a -> bytes) (data : bytes) (x : 'a option) : 'a option =
+  obind (fun (y : 'a) => if encode y = data then Some y else None) x.
+
+(* The from_bytes of each wire type. *)
+op wots_sig_from_bytes (data : bytes) : wots_sig option =
+  canonical wots_sig_to_bytes data (wots_sig_decode data 0).
+
+op fors_entry_from_bytes (data : bytes) : fors_entry option =
+  canonical fors_entry_to_bytes data (fors_entry_decode data 0).
+
+op fors_sig_from_bytes (data : bytes) : fors_sig option =
+  canonical fors_sig_to_bytes data (fors_sig_decode data 0).
+
+op layer_sig_from_bytes (data : bytes) : layer_sig option =
+  canonical layer_sig_to_bytes data (layer_sig_decode data 0).
+
+op stateful_sig_from_bytes (data : bytes) : stateful_sig option =
+  canonical stateful_sig_to_bytes data (obind (stateful_sig_decode data) (decode_offset data 0 0)).
+
+op stateless_sig_from_bytes (data : bytes) : stateless_sig option =
+  canonical stateless_sig_to_bytes data (obind (stateless_sig_decode data) (decode_offset data 0 0)).
+
+op public_key_from_bytes (data : bytes) : public_key option =
+  canonical public_key_to_bytes data (obind (public_key_decode data) (decode_offset data 0 0)).
+
+(* decode_stateful_envelope *)
+op decode_stateful_envelope (data : bytes) : (public_key * stateful_sig) option =
+  canonical (fun (p : public_key * stateful_sig) => encode_stateful_envelope p.`1 p.`2) data
+    (obind (fun pk_start =>
+       obind (fun sig_start =>
+         obind (fun pk => omap (fun s => (pk, s)) (stateful_sig_decode data sig_start))
+           (public_key_decode data pk_start))
+         (decode_offset data 0 32))
+       (decode_offset data 0 0)).
+
+(* decode_stateless_envelope *)
+op decode_stateless_envelope (data : bytes) : (public_key * stateless_sig) option =
+  canonical (fun (p : public_key * stateless_sig) => encode_stateless_envelope p.`1 p.`2) data
+    (obind (fun pk_start =>
+       obind (fun sig_start =>
+         obind (fun pk => omap (fun s => (pk, s)) (stateless_sig_decode data sig_start))
+           (public_key_decode data pk_start))
+         (decode_offset data 0 32))
+       (decode_offset data 0 0)).
+
+(* decode_stateful_public_key: pk_seed, root, and max_signatures. *)
+op decode_stateful_public_key (encoded : bytes) : (bytes * bytes * int) option =
+  if size encoded <> 68 then None
+  else Some (take 32 encoded, take 32 (drop 32 encoded), int_from_bytes (drop 64 encoded)).
+
+(* ------------------------------------------------------------------ *)
+(* SHRINCS: shrincs/key.rs, dispatch.rs, signer.rs, verifier.rs        *)
+(* ------------------------------------------------------------------ *)
+
+(* HASH_SUITE_ID of the Keccak profiles. *)
+op HASH_SUITE_ID : int = 1.
+
+op INITIAL_STATEFUL_LEAF_INDEX : int = 1.
+
+(* shrincs::Keys, with the two keys spelled out. The commitment derives from
+   the public halves, so the record leaves it out, as to_bytes does. *)
+type keys = {
+  ks_sl_sk_seed     : bytes;
+  ks_sl_prf_seed    : bytes;
+  ks_sl_pk_seed     : bytes;
+  ks_sl_root        : bytes;
+  ks_sf_sk_seed     : bytes;
+  ks_sf_prf_seed    : bytes;
+  ks_sf_pk_seed     : bytes;
+  ks_sf_root        : bytes;
+  ks_max_signatures : int;
+  ks_next_leaf      : int;
+}.
+
+op keys_with_next (k : keys) (next : int) : keys =
+  {| ks_sl_sk_seed = k.`ks_sl_sk_seed; ks_sl_prf_seed = k.`ks_sl_prf_seed;
+     ks_sl_pk_seed = k.`ks_sl_pk_seed; ks_sl_root = k.`ks_sl_root;
+     ks_sf_sk_seed = k.`ks_sf_sk_seed; ks_sf_prf_seed = k.`ks_sf_prf_seed;
+     ks_sf_pk_seed = k.`ks_sf_pk_seed; ks_sf_root = k.`ks_sf_root;
+     ks_max_signatures = k.`ks_max_signatures; ks_next_leaf = next |}.
+
+(* Commitment::of *)
+op commitment_of (stateful_public_key pk_seed hypertree_root : bytes) : bytes =
+  keccak_packed [TAG_SHRINCS_PUBLIC_KEY; PROFILE_NAME; stateful_public_key; pk_seed; hypertree_root].
+
+(* PublicKey::commitment: None unless pk_seed and the root have 32 bytes. *)
+op commitment_of_bundle (pk : public_key) : bytes option =
+  if size pk.`pk_seed <> HASH_LEN \/ size pk.`pk_root <> HASH_LEN then None
+  else Some (commitment_of pk.`pk_stateful pk.`pk_seed pk.`pk_root).
+
+(* public_key_from_components *)
+op public_key_from_components (stateful_public_key pk_seed hypertree_root : bytes) : public_key =
+  {| pk_stateful = stateful_public_key;
+     pk_commitment = commitment_of stateful_public_key pk_seed hypertree_root;
+     pk_seed = pk_seed; pk_root = hypertree_root |}.
+
+(* public_key_of: the bundle of a key. *)
+op keys_public_key (k : keys) : public_key =
+  public_key_from_components
+    (encode_stateful_public_key k.`ks_sf_pk_seed k.`ks_sf_root k.`ks_max_signatures)
+    k.`ks_sl_pk_seed k.`ks_sl_root.
+
+(* ShrincsSigner::build_keys: the stateful half from the seed, joined with
+   a stateless key (sk_seed, prf_seed, pk_seed, root). *)
+op build_keys (seed : bytes) (max_signatures : int) (stateless : bytes * bytes * bytes * bytes)
+    : keys * public_key =
+  let sk  = derive32 TAG_SHRINCS_STATEFUL_SK_SEED seed [] in
+  let prf = derive32 TAG_SHRINCS_STATEFUL_PRF_SEED seed [] in
+  let pk  = derive32 TAG_SHRINCS_STATEFUL_PK_SEED seed [] in
+  let root = stateful_subtree_root sk pk INITIAL_STATEFUL_LEAF_INDEX max_signatures in
+  ({| ks_sl_sk_seed = stateless.`1; ks_sl_prf_seed = stateless.`2;
+      ks_sl_pk_seed = stateless.`3; ks_sl_root = stateless.`4;
+      ks_sf_sk_seed = sk; ks_sf_prf_seed = prf; ks_sf_pk_seed = pk; ks_sf_root = root;
+      ks_max_signatures = max_signatures; ks_next_leaf = INITIAL_STATEFUL_LEAF_INDEX |},
+   public_key_from_components (encode_stateful_public_key pk root max_signatures)
+     stateless.`3 stateless.`4).
+
+(* ShrincsSigner::keygen *)
+op shrincs_keygen (seed : bytes) (max_signatures : int) : (keys * public_key) option =
+  if max_signatures = 0 \/ MAX_STATEFUL_SIGNATURES_LIMIT < max_signatures then None
+  else Some (build_keys seed max_signatures (keygen_from_master_seed seed)).
+
+(* raw_message_hash: the ERC-7913 adapter hash. *)
+op raw_message_hash (op_tag expected_commitment hash : bytes) : bytes =
+  keccak_packed [keccak_packed [op_tag]; be32 HASH_SUITE_ID; expected_commitment; hash].
+
+op stateful_raw_message_hash (expected_commitment hash : bytes) : bytes =
+  raw_message_hash TAG_SHRINCS_VERIFY_STATEFUL expected_commitment hash.
+
+op stateless_raw_message_hash (expected_commitment hash : bytes) : bytes =
+  raw_message_hash TAG_SHRINCS_VERIFY_STATELESS expected_commitment hash.
+
+(* ActionContext *)
+type action_context = {
+  ac_domain_separator : bytes;
+  ac_nonce            : bytes;
+  ac_key_version      : bytes;
+  ac_action_type      : bytes;
+  ac_payload_hash     : bytes;
+}.
+
+(* action_message_hash *)
+op action_message_hash (op_tag expected_commitment : bytes) (c : action_context) : bytes =
+  keccak_packed [keccak_packed [op_tag]; be32 HASH_SUITE_ID; expected_commitment;
+                 c.`ac_domain_separator; c.`ac_nonce; c.`ac_key_version;
+                 c.`ac_action_type; c.`ac_payload_hash].
+
+op stateful_action_message_hash (expected_commitment : bytes) (c : action_context) : bytes =
+  action_message_hash TAG_SHRINCS_VERIFY_STATEFUL expected_commitment c.
+
+op stateless_action_message_hash (expected_commitment : bytes) (c : action_context) : bytes =
+  action_message_hash TAG_SHRINCS_VERIFY_STATELESS expected_commitment c.
+
+(* valid_action_context *)
+op valid_action_context (c : action_context) : bool =
+  c.`ac_domain_separator <> nseq HASH_LEN 0 /\ c.`ac_action_type <> nseq HASH_LEN 0
+  /\ c.`ac_payload_hash <> nseq HASH_LEN 0.
+
+(* matches_expected_public_key_commitment *)
+op matches_expected_public_key_commitment (pk : public_key) (expected : bytes) : bool =
+  expected <> nseq HASH_LEN 0 /\ word32 pk.`pk_commitment = Some expected
+  /\ commitment_of_bundle pk = Some expected.
+
+(* valid_public_key *)
+op valid_public_key (pk : public_key) : bool =
+  let k = decode_stateful_public_key pk.`pk_stateful in
+  if k = None then false
+  else all (fun b => b = 0) (drop HASH_TRUNC_LEN (oget k).`2)
+       /\ size pk.`pk_commitment = HASH_LEN /\ size pk.`pk_seed = HASH_LEN
+       /\ size pk.`pk_root = HASH_LEN
+       /\ commitment_of_bundle pk = word32 pk.`pk_commitment.
+
+(* dispatch::verify_stateful_unsafe_raw *)
+op verify_stateful_unsafe_raw (expected : bytes) (pk : public_key) (message : bytes)
+    (s : stateful_sig) : bool =
+  if !matches_expected_public_key_commitment pk expected then false
+  else if !valid_public_key pk then false
+  else
+    let k = decode_stateful_public_key pk.`pk_stateful in
+    if k = None then false
+    else uxmss_verify (oget k).`1 (oget k).`2 (oget k).`3 message s.
+
+(* dispatch::verify_stateful: the typed action path. *)
+op verify_stateful (expected : bytes) (pk : public_key) (c : action_context) (s : stateful_sig) : bool =
+  if !valid_action_context c then false
+  else verify_stateful_unsafe_raw expected pk (stateful_action_message_hash expected c) s.
+
+(* verify_stateless_crypto *)
+op verify_stateless_crypto (pk : public_key) (message : bytes) (s : stateless_sig) : bool =
+  if word32 pk.`pk_seed = None \/ word32 pk.`pk_root = None then false
+  else sphincs_verify pk.`pk_seed pk.`pk_root message s.
+
+(* dispatch::verify_stateless: the typed action path. *)
+op verify_stateless (expected : bytes) (pk : public_key) (c : action_context) (s : stateless_sig) : bool =
+  if !valid_action_context c then false
+  else if !matches_expected_public_key_commitment pk expected then false
+  else if !valid_public_key pk then false
+  else verify_stateless_crypto pk (stateless_action_message_hash expected c) s.
+
+(* VerifyOutcome *)
+type outcome = [ Valid | Invalid | Malformed ].
+
+(* VerifierInterface::verify of ShrincsVerifier: a 32-byte commitment as
+   the key, a 32-byte hash, and a stateful envelope. *)
+op shrincs_verify (key hash envelope : bytes) : outcome =
+  if word32 key = None then Invalid
+  else
+    let d = decode_stateful_envelope envelope in
+    if d = None then Malformed
+    else if verify_stateful_unsafe_raw key (oget d).`1 (stateful_raw_message_hash key hash) (oget d).`2
+    then Valid else Invalid.
+
+(* prepare_stateless_delegation: the SPHINCS+C key and the re-encoded
+   signature, if the envelope carries the expected bundle. *)
+op prepare_stateless_delegation (expected envelope : bytes) : (bytes * bytes) option =
+  let d = decode_stateless_envelope envelope in
+  if d = None then None
+  else if !matches_expected_public_key_commitment (oget d).`1 expected then None
+  else if !valid_public_key (oget d).`1 then None
+  else Some (encode_public_key (oget d).`1.`pk_seed (oget d).`1.`pk_root,
+             stateless_sig_to_bytes (oget d).`2).
+
+(* ShrincsVerifierExt::verify_stateless_signature, with
+   SphincsPlusCVerifier::verify_signature. *)
+op shrincs_verify_stateless (key hash envelope : bytes) : outcome =
+  if word32 key = None then Invalid
+  else if decode_stateless_envelope envelope = None then Malformed
+  else
+    let p = prepare_stateless_delegation key envelope in
+    if p = None then Invalid
+    else
+      let s = stateless_sig_from_bytes (oget p).`2 in
+      if s = None then Malformed
+      else
+        let delegate = (oget p).`1 in
+        if size delegate <> 64 then Invalid
+        else if sphincs_verify (take 32 delegate) (drop 32 delegate)
+                  (stateless_raw_message_hash key hash) (oget s)
+        then Valid else Invalid.
+
+(* signer::sign: a stateful signature over the raw message hash, in an
+   envelope, and the key with the next leaf. *)
+op shrincs_sign (k : keys) (hash : bytes) : (bytes * keys) option =
+  let pk = keys_public_key k in
+  let r = sign_stateful_next k.`ks_sf_sk_seed k.`ks_sf_prf_seed k.`ks_sf_pk_seed
+            k.`ks_max_signatures k.`ks_next_leaf
+            (stateful_raw_message_hash pk.`pk_commitment hash) in
+  if r = None then None
+  else Some (encode_stateful_envelope pk (oget r).`1, keys_with_next k (oget r).`2).
+
+(* ShrincsSigner::sign_stateful_action *)
+op sign_stateful_action (k : keys) (pk : public_key) (c : action_context)
+    : (stateful_sig * keys) option =
+  if word32 pk.`pk_commitment = None then None
+  else
+    let r = sign_stateful_next k.`ks_sf_sk_seed k.`ks_sf_prf_seed k.`ks_sf_pk_seed
+              k.`ks_max_signatures k.`ks_next_leaf
+              (stateful_action_message_hash pk.`pk_commitment c) in
+    if r = None then None else Some ((oget r).`1, keys_with_next k (oget r).`2).
+
+(* ShrincsSigner::sign_stateless_adapter *)
+op sign_stateless_adapter (k : keys) (pk : public_key) (hash : bytes) : stateless_sig option =
+  if word32 pk.`pk_commitment = None then None
+  else sphincs_sign k.`ks_sl_sk_seed k.`ks_sl_prf_seed k.`ks_sl_pk_seed k.`ks_sl_root
+         (stateless_raw_message_hash pk.`pk_commitment hash).
+
+(* dispatch::verify_stateless_unsafe_raw: the bundle checks and SPHINCS+C
+   over a message hash that the caller supplies. *)
+op verify_stateless_unsafe_raw (expected : bytes) (pk : public_key) (message : bytes)
+    (s : stateless_sig) : bool =
+  if !matches_expected_public_key_commitment pk expected then false
+  else if !valid_public_key pk then false
+  else verify_stateless_crypto pk message s.

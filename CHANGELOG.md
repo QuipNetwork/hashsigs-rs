@@ -7,6 +7,16 @@ This file records changes to this project, in the
 
 ### Added
 
+- An EasyCrypt specification of SHRINCS for the `shrincs-256s-keccak`
+  profile under `proofs/easycrypt`, with the EUF-CMA game, an audit gate, a
+  mutation check, and a review packet. Known-answer tests replay Keccak
+  traces of the Rust code in EasyCrypt. The proofs run locally in Docker
+  (`make -C proofs/easycrypt docker-check`), not in CI.
+
+- The `kat-trace` Cargo feature, which records each Keccak call for the
+  known-answer test generator in `proofs/easycrypt/kat`. The feature is
+  off by default, and default builds do not change.
+
 - `sphincs_plus_c::Key::root_matches_seeds` recomputes the hypertree root
   from the seeds and compares it with the stored root.
 

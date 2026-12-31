@@ -236,7 +236,7 @@ pub(crate) fn verify_stateful_unsafe_raw<P: Profile, const NUM_CHAINS: usize>(
     uxmss::verify_stateful_unsafe_raw::<P, NUM_CHAINS>(&stateful_key, message, signature)
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "kat-trace"))]
 pub(crate) fn verify_stateless_unsafe_raw<P: Profile, const NUM_CHAINS: usize>(
     expected_public_key_commitment: [u8; HASH_LEN],
     public_key: &PublicKey,
@@ -281,14 +281,8 @@ pub fn prepare_stateless_delegation<P: Profile>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::profiles::selected::{SelectedProfile, NUM_CHAINS, NUM_LAYERS};
+    use crate::profiles::selected::{SelectedProfile, NUM_CHAINS};
     use crate::shrincs::signature::encode_stateless_envelope;
-    use crate::shrincs::signer::ShrincsSigner;
-
-    fn keypair(seed: &[u8]) -> (crate::shrincs::Keys, PublicKey) {
-        ShrincsSigner::keygen::<SelectedProfile, NUM_CHAINS, NUM_LAYERS>(seed, 4)
-            .expect("keygen must succeed for a valid seed/budget")
-    }
 
     /// Key pair with a placeholder hypertree root, for tests that never sign
     /// statelessly. It runs on every profile because it skips the hypertree
@@ -364,13 +358,11 @@ mod tests {
     )]
     #[test]
     fn prepare_stateless_delegation_rejects_a_mismatched_commitment() {
-        let (signing_key, public_key) =
-            keypair(b"dispatch prepare_stateless_delegation wrong commitment");
-        let hash = [0x77u8; HASH_LEN];
-        let signature =
-            ShrincsSigner::sign_stateless_raw::<SelectedProfile, NUM_LAYERS>(&signing_key, &hash)
-                .expect("sign");
-        let envelope = encode_stateless_envelope(&public_key, &signature);
+        let (_, public_key) = crate::shrincs::test_fixtures::shared::keypair();
+        let envelope = encode_stateless_envelope(
+            public_key,
+            crate::shrincs::test_fixtures::shared::stateless_raw_signature(),
+        );
 
         let mut wrong_commitment = [0u8; HASH_LEN];
         wrong_commitment.copy_from_slice(&public_key.public_key_commitment);
@@ -395,4 +387,16 @@ mod tests {
             prepare_stateless_delegation::<SelectedProfile>(commitment, &[0xffu8; 3]).is_none()
         );
     }
+}
+
+/// Access to the dispatch steps for the EasyCrypt known-answer tests in
+/// `proofs/easycrypt`.
+#[cfg(feature = "kat-trace")]
+pub(crate) mod kat_access {
+    pub(crate) use super::{
+        matches_expected_public_key_commitment, stateful_action_message_hash,
+        stateful_raw_message_hash, stateless_action_message_hash, stateless_raw_message_hash,
+        valid_action_context, valid_public_key, verify_stateful, verify_stateless,
+        verify_stateless_unsafe_raw,
+    };
 }
