@@ -236,6 +236,10 @@ impl<'a> AbiReader<'a> {
             return None;
         }
         let elements_base = start.checked_add(HASH_LEN)?;
+        let elements_end = elements_base.checked_add(len.checked_mul(HASH_LEN)?)?;
+        if elements_end > self.data.len() {
+            return None;
+        }
         let mut out = Vec::with_capacity(len);
         for index in 0..len {
             let pos = elements_base.checked_add(index.checked_mul(HASH_LEN)?)?;
@@ -261,6 +265,9 @@ impl<'a> AbiReader<'a> {
         }
         let elements_base = start.checked_add(HASH_LEN)?;
         let offset_table_end = elements_base.checked_add(len.checked_mul(HASH_LEN)?)?;
+        if offset_table_end > self.data.len() {
+            return None;
+        }
         let mut starts = Vec::with_capacity(len);
         for index in 0..len {
             let element_head = elements_base.checked_add(index.checked_mul(HASH_LEN)?)?;
