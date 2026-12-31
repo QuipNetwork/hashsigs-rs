@@ -355,7 +355,7 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="${CARGO_HOME}/bin:${PATH}"
-          cargo deny check
+          cargo deny --locked check
 
   semver:
     runs-on: [self-hosted, linux, amd64, docker]

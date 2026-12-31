@@ -140,7 +140,7 @@ supply-chain:
     - !reference [.install-cargo-deny, before_script]
   script:
     - export PATH="${CARGO_HOME}/bin:${PATH}"
-    - cargo deny check
+    - cargo deny --locked check
 
 # Semver advisory: report public-API breaking changes against the last
 # published release. Advisory only (allow_failure) — this crate makes

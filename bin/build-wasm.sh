@@ -68,7 +68,7 @@ for profile in "${PROFILES[@]}"; do
   # incremental build can declare a previously built artifact "fresh" and ship
   # stale bytes — here that would mean shipping one profile's wasm under
   # another profile's subpath, which no later check would catch.
-  cargo clean -p hashsigs-rs --release --target wasm32-unknown-unknown
+  cargo clean --locked -p hashsigs-rs --release --target wasm32-unknown-unknown
 
   # --no-default-features pins exactly one profile into the binary. Leaving the
   # defaults on would also work (build.rs lets an explicitly named profile
@@ -78,7 +78,7 @@ for profile in "${PROFILES[@]}"; do
   #
   # Cargo.toml ships crate-type = ["rlib"] so host no_std builds work; request
   # cdylib here so wasm-bindgen gets a .wasm artifact.
-  cargo rustc --release --target wasm32-unknown-unknown \
+  cargo rustc --locked --release --target wasm32-unknown-unknown \
     --no-default-features --features "wasm-bindings,std,$feature" \
     --crate-type cdylib --crate-type rlib
 
