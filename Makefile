@@ -73,6 +73,7 @@ check-npm-dists:
 # `build` with no flags builds the sdist, then builds the wheel FROM that
 # sdist, so this covers the source-install path as well as the wheel.
 check-python-dists:
+	cargo metadata --locked --format-version 1 >/dev/null
 	python3 -m build --outdir target/dist .
 	python3 bin/check-wheel.py target/dist
 	python3 -m pip install --quiet --force-reinstall target/dist/*.whl
